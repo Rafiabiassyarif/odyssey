@@ -3550,7 +3550,9 @@ async function startServer() {
     });
   }
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
+  // HOST=127.0.0.1 di server yang dibelakangi reverse proxy (nginx) supaya port tidak terbuka ke luar.
+  const HOST = process.env.HOST?.trim() || '0.0.0.0';
+  httpServer.listen(PORT, HOST, () => {
     console.log(`Odyssey Pelajar Nusantara server running on http://localhost:${PORT}`);
   });
 }
