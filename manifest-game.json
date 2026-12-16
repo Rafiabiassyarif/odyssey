@@ -1,0 +1,163 @@
+{
+  "format": "glTF 2.0 binary",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "characters": [
+    {
+      "id": "sd_bima",
+      "name": "Bima",
+      "school": "SD",
+      "variant": "Laki-laki",
+      "file": "model/sd_bima.glb",
+      "blenderSource": "blender/sd_bima.blend",
+      "size": 1217308,
+      "triangles": 22073,
+      "vertices": 12374,
+      "skeletonJoints": 26
+    },
+    {
+      "id": "sd_laras",
+      "name": "Laras",
+      "school": "SD",
+      "variant": "Perempuan",
+      "file": "model/sd_laras.glb",
+      "blenderSource": "blender/sd_laras.blend",
+      "size": 1326608,
+      "triangles": 22669,
+      "vertices": 13739,
+      "skeletonJoints": 28
+    },
+    {
+      "id": "sd_alya",
+      "name": "Alya",
+      "school": "SD",
+      "variant": "Perempuan berhijab",
+      "file": "model/sd_alya.glb",
+      "blenderSource": "blender/sd_alya.blend",
+      "size": 1186904,
+      "triangles": 18924,
+      "vertices": 11660,
+      "skeletonJoints": 28
+    },
+    {
+      "id": "smp_raka",
+      "name": "Raka",
+      "school": "SMP",
+      "variant": "Laki-laki",
+      "file": "model/smp_raka.glb",
+      "blenderSource": "blender/smp_raka.blend",
+      "size": 1183448,
+      "triangles": 21137,
+      "vertices": 11868,
+      "skeletonJoints": 26
+    },
+    {
+      "id": "smp_kirana",
+      "name": "Kirana",
+      "school": "SMP",
+      "variant": "Perempuan",
+      "file": "model/smp_kirana.glb",
+      "blenderSource": "blender/smp_kirana.blend",
+      "size": 1326548,
+      "triangles": 22669,
+      "vertices": 13737,
+      "skeletonJoints": 28
+    },
+    {
+      "id": "smp_nisa",
+      "name": "Nisa",
+      "school": "SMP",
+      "variant": "Perempuan berhijab",
+      "file": "model/smp_nisa.glb",
+      "blenderSource": "blender/smp_nisa.blend",
+      "size": 1187180,
+      "triangles": 18924,
+      "vertices": 11664,
+      "skeletonJoints": 28
+    }
+  ],
+  "animations": [
+    {
+      "id": "idle",
+      "duration": 3.0,
+      "loop": true,
+      "name": "Siaga"
+    },
+    {
+      "id": "walk",
+      "duration": 1.0667,
+      "loop": true,
+      "name": "Jalan"
+    },
+    {
+      "id": "run",
+      "duration": 0.8,
+      "loop": true,
+      "name": "Lari"
+    },
+    {
+      "id": "jump",
+      "duration": 1.2,
+      "loop": false,
+      "name": "Lompat"
+    },
+    {
+      "id": "interact",
+      "duration": 1.4,
+      "loop": false,
+      "name": "Interaksi"
+    },
+    {
+      "id": "collect",
+      "duration": 1.3,
+      "loop": false,
+      "name": "Ambil benda"
+    },
+    {
+      "id": "climb",
+      "duration": 1.6,
+      "loop": true,
+      "name": "Memanjat"
+    },
+    {
+      "id": "celebrate",
+      "duration": 1.8,
+      "loop": false,
+      "name": "Merayakan"
+    },
+    {
+      "id": "hurt",
+      "duration": 1.1,
+      "loop": false,
+      "name": "Terkena benturan"
+    },
+    {
+      "id": "face_happy",
+      "duration": 1.4,
+      "loop": false,
+      "name": "Ekspresi senang"
+    },
+    {
+      "id": "face_surprised",
+      "duration": 1.4,
+      "loop": false,
+      "name": "Ekspresi terkejut"
+    },
+    {
+      "id": "face_sad",
+      "duration": 2.0,
+      "loop": false,
+      "name": "Ekspresi sedih"
+    },
+    {
+      "id": "talk",
+      "duration": 2.0,
+      "loop": true,
+      "name": "Berbicara"
+    }
+  ],
+  "blenderVersion": "4.3.2",
+  "preview": "pratinjau-wajah-anime-3d-revisi-kelopak.png",
+  "fullBodyPreview": "pratinjau-tubuh-anime-revisi-kelopak.png"
+}

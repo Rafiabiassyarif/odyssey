@@ -1,0 +1,770 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", "Nunito", ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Nunito", ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Fredoka", ui-rounded, ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #26126E;
+    color: #FFFFFF;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* =========================================================================
+   CARTOON CERIA UI SYSTEM — rounded "sticker" panels, thick ink outline,
+   hard offset shadows, candy gradients and bouncy press feedback.
+   (Class names kept from the old JRPG system so every screen restyles at once.)
+   ========================================================================= */
+
+:root {
+  --ink: #1A1240;
+  --ink-soft: rgba(26, 18, 64, 0.85);
+  --candy-sun: #FFC93C;
+  --candy-sun-deep: #FF9F1C;
+  --candy-berry: #FF4F79;
+  --candy-berry-deep: #E0245E;
+  --candy-sky: #4CC9F0;
+  --candy-mint: #3DDC97;
+  --candy-grape: #7B5CFF;
+  --panel-top: rgba(76, 52, 178, 0.9);
+  --panel-bottom: rgba(48, 30, 128, 0.9);
+}
+
+.jrpg-frame {
+  position: relative;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 0) 0 0 / 14px 14px,
+    linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bottom) 100%);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow:
+    0 6px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -4px 0 rgba(10, 6, 40, 0.25);
+  text-shadow: 0 2px 0 rgba(20, 10, 60, 0.55);
+}
+
+.jrpg-frame-crimson {
+  position: relative;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.08) 1px, transparent 0) 0 0 / 14px 14px,
+    linear-gradient(180deg, rgba(232, 62, 112, 0.92) 0%, rgba(168, 30, 92, 0.92) 100%);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow:
+    0 6px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.25);
+  text-shadow: 0 2px 0 rgba(60, 8, 30, 0.55);
+}
+
+/* Light chips/cards inside the purple panels: drop the inherited dark text shadow (it reads as blur on white). */
+:is(.jrpg-frame, .jrpg-frame-crimson, .jrpg-plate)
+  :is(.bg-white, [class*="bg-white/7"], [class*="bg-white/8"], [class*="bg-white/9"], [class*="bg-[#F"], [class*="bg-[#E"],
+    [class*="bg-amber-1"], [class*="bg-amber-2"], [class*="bg-amber-3"], [class*="bg-amber-4"], [class*="bg-[#FFC"],
+    [class*="bg-yellow-"], [class*="bg-emerald-1"], [class*="bg-emerald-2"], [class*="bg-emerald-3"],
+    [class*="bg-sky-1"], [class*="bg-sky-2"], [class*="bg-sky-3"], [class*="bg-red-1"], [class*="bg-red-2"],
+    [class*="bg-rose-1"], [class*="bg-rose-2"], [class*="bg-slate-1"], [class*="bg-slate-2"]) {
+  text-shadow: none;
+}
+
+.jrpg-plate {
+  background: linear-gradient(180deg, rgba(96, 70, 210, 0.88) 0%, rgba(66, 44, 164, 0.88) 100%);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 255, 255, 0.22);
+  text-shadow: 0 2px 0 rgba(20, 10, 60, 0.5);
+}
+
+.jrpg-btn-gold,
+.jrpg-btn-crimson,
+.jrpg-btn-steel {
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow:
+    0 5px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 120ms ease,
+    filter 140ms ease,
+    background-color 140ms ease;
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.jrpg-btn-gold {
+  background: linear-gradient(180deg, #FFE066 0%, var(--candy-sun) 45%, var(--candy-sun-deep) 100%);
+  color: var(--ink);
+  text-shadow: none;
+}
+
+.jrpg-btn-crimson {
+  background: linear-gradient(180deg, #FF7A9C 0%, var(--candy-berry) 50%, var(--candy-berry-deep) 100%);
+  color: #FFFFFF;
+  text-shadow: 0 2px 0 rgba(90, 10, 40, 0.55);
+}
+
+.jrpg-btn-steel {
+  background: linear-gradient(180deg, #8E77FF 0%, #6A4DF0 100%);
+  color: #FFFFFF;
+  text-shadow: 0 2px 0 rgba(20, 10, 60, 0.5);
+}
+
+.jrpg-btn-gold:hover:not(:disabled),
+.jrpg-btn-crimson:hover:not(:disabled),
+.jrpg-btn-steel:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.03) rotate(-0.6deg);
+  box-shadow:
+    0 8px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+  filter: brightness(1.05) saturate(1.08);
+}
+
+.jrpg-btn-gold:active:not(:disabled),
+.jrpg-btn-crimson:active:not(:disabled),
+.jrpg-btn-steel:active:not(:disabled) {
+  transform: translateY(4px) scale(0.98);
+  box-shadow:
+    0 1px 0 var(--ink),
+    inset 0 3px 0 rgba(0, 0, 0, 0.12);
+  transition-duration: 60ms;
+}
+
+.jrpg-btn-gold:disabled,
+.jrpg-btn-crimson:disabled,
+.jrpg-btn-steel:disabled {
+  filter: grayscale(0.6) brightness(0.85);
+  cursor: not-allowed;
+}
+
+/* Chunky rounded status gauges */
+.jrpg-gauge-track {
+  background-color: rgba(26, 18, 64, 0.85);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: 0 3px 0 var(--ink), inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.jrpg-gauge-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.16) 0 8px,
+    transparent 8px 16px
+  );
+  background-size: 22px 22px;
+  animation: gaugeStripes 1.2s linear infinite;
+}
+
+@keyframes gaugeStripes {
+  to { background-position: 22px 0; }
+}
+
+.jrpg-portrait-bezel {
+  border-radius: 20px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(160deg, #FFD3E2 0%, #C9B8FF 100%);
+  box-shadow: 0 4px 0 var(--ink), inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.jrpg-gold-rule {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--candy-sun) 0%, var(--candy-berry) 50%, var(--candy-sky) 100%);
+  opacity: 0.9;
+}
+
+/* Title screen menu pills */
+.console-title-shadow {
+  text-shadow:
+    0 4px 0 var(--ink),
+    0 8px 24px rgba(26, 18, 64, 0.55);
+}
+
+.console-cmd-item {
+  position: relative;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.console-cmd-item-active {
+  background: linear-gradient(180deg, #FFE066 0%, var(--candy-sun) 55%, var(--candy-sun-deep) 100%);
+  border-color: var(--ink);
+  box-shadow: 0 5px 0 var(--ink), inset 0 3px 0 rgba(255, 255, 255, 0.5);
+  color: var(--ink) !important;
+  text-shadow: none !important;
+  transform: translateX(10px) scale(1.04) rotate(-1deg);
+}
+
+.console-cmd-item-active * {
+  color: var(--ink) !important;
+}
+
+.console-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  box-shadow: 0 2px 0 var(--ink);
+  padding: 0 7px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Reusable cheerful helpers */
+.cartoon-sticker {
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.cartoon-input {
+  border: 3px solid var(--ink) !important;
+  border-radius: 16px !important;
+  background: #3A1F99 !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 3px 0 rgba(26, 18, 64, 0.35);
+  font-weight: 700;
+}
+
+.cartoon-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.cartoon-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(255, 201, 60, 0.6), inset 0 3px 0 rgba(26, 18, 64, 0.35);
+}
+
+.cartoon-bg {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 201, 60, 0.35) 0, transparent 38%),
+    radial-gradient(circle at 85% 20%, rgba(255, 79, 121, 0.3) 0, transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(76, 201, 240, 0.35) 0, transparent 50%),
+    linear-gradient(180deg, #5B3FD9 0%, #3A1F9E 60%, #26126E 100%);
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-wiggle { animation: wiggle 2.4s ease-in-out infinite; }
+.animate-bob { animation: bob 2.6s ease-in-out infinite; }
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes bossBreath {
+  0%, 100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.025);
+  }
+}
+
+@keyframes shakeImpact {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px) rotate(-1deg); }
+  40% { transform: translateX(8px) rotate(1deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes damageFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.12);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-34px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.95);
+  }
+}
+
+@keyframes slashSweep {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-25deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.15) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45) rotate(22deg);
+  }
+}
+
+/* =========================================================================
+   ELEMENTAL SCREEN VFX OVERLAYS (Compositor-Only opacity/transform, Zero Blur)
+   ========================================================================= */
+
+@keyframes vfxEdgePulse {
+  0% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  22% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+
+@keyframes vfxDiagonalSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%) skewX(-24deg);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(130%) skewX(-24deg);
+  }
+}
+
+@keyframes vfxRadialBeacon {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  24% {
+    opacity: 0.95;
+    transform: scale(1.02);
+  }
+  70% {
+    opacity: 0.55;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes vfxBannerPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.4s ease-in-out infinite;
+}
+
+.animate-boss-breath {
+  animation: bossBreath 2.8s ease-in-out infinite;
+}
+
+.animate-shake {
+  animation: shakeImpact 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.animate-damage-float {
+  animation: damageFloat 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slash {
+  animation: slashSweep 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-vfx-edge {
+  animation: vfxEdgePulse 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-vfx-sweep {
+  animation: vfxDiagonalSweep 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-vfx-beacon {
+  animation: vfxRadialBeacon 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-vfx-banner {
+  animation: vfxBannerPop 1.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-boss-breath,
+  .animate-shake,
+  .animate-damage-float,
+  .animate-slash,
+  .animate-vfx-edge,
+  .animate-vfx-sweep,
+  .animate-vfx-beacon,
+  .animate-vfx-banner {
+    animation: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .jrpg-frame,
+  .printable-learning-report {
+    clip-path: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    text-shadow: none !important;
+  }
+}
+
+
+/* Quiz answer cards pop in one by one */
+@keyframes quizOptionPop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.85) rotate(-2deg); }
+  70% { opacity: 1; transform: translateY(-3px) scale(1.04) rotate(0.6deg); }
+  100% { opacity: 1; transform: none; }
+}
+.quiz-option-pop { animation: quizOptionPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .quiz-option-pop, .animate-wiggle, .animate-bob { animation: none !important; }
+}
+
+/* ---------- Kid-friendly sticker cards & pill buttons ---------- */
+.kid-card {
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: #34198C;
+  color: #ffffff;
+  box-shadow: 0 6px 0 var(--ink);
+  text-shadow: none;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 140ms ease;
+}
+button.kid-card:hover,
+.kid-card[data-hover='true']:hover {
+  transform: translateY(-4px) rotate(-0.8deg);
+  box-shadow: 0 10px 0 var(--ink);
+}
+button.kid-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.kid-card-night {
+  background: #34198C;
+  color: #ffffff;
+}
+@media print {
+  .kid-card { background: #ffffff !important; color: #1A1240 !important; }
+}
+.kid-card-locked {
+  border: 3px dashed rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  box-shadow: none;
+}
+.kid-stamp {
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.45);
+  line-height: 1;
+}
+.kid-card-locked .kid-stamp {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none;
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+.kid-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.kid-pill-green { background: #34D399; color: var(--ink); }
+.kid-pill-sun { background: #FFC93C; color: var(--ink); }
+.kid-pill-sky { background: #7DD8F5; color: var(--ink); }
+.kid-pill-berry { background: #FF6B98; color: var(--ink); }
+.kid-pill-ghost {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+}
+.kid-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease;
+}
+.kid-tab:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.16); }
+.kid-tab[aria-selected='true'],
+.kid-tab[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: #FFC93C;
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  text-shadow: none;
+}
+.kid-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.8rem;
+}
+
+/* Chunky kid-friendly slider: set --range-color and --range-fill (0-100%) inline */
+.kid-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--range-color, #FFC93C) var(--range-fill, 50%), #4B2E9E var(--range-fill, 50%));
+  cursor: pointer;
+}
+.kid-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.kid-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.kid-range:focus-visible { outline: 3px solid #FFC93C; outline-offset: 3px; }
+
+/* ===== Mode Admin: tema ungu gaya anak ===== */
+.admin-kid {
+  --color-slate-50: #FBFAFF;
+  --color-slate-100: #F6F4FF;
+  --color-slate-200: #ECE8FC;
+  --color-slate-300: #D6CFF5;
+  --color-slate-400: #B9AEEA;
+  --color-slate-500: #8A75D9;
+  --color-slate-600: #6347C9;
+  --color-slate-700: #4B2E9E;
+  --color-slate-800: #3A1F99;
+  --color-slate-900: #2A1373;
+  --color-slate-950: #1A0B4A;
+  font-family: var(--font-sans);
+}
+.admin-kid h1, .admin-kid h2, .admin-kid h3 { font-family: var(--font-display); letter-spacing: 0.01em; }
+.admin-kid input[type="checkbox"] { accent-color: #FFC93C; }
+.admin-kid select, .admin-kid input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .admin-kid textarea {
+  border-radius: 14px;
+}
+.admin-kid table { border-collapse: separate; border-spacing: 0; }
+.admin-kid thead { background-color: #1A0B4A; }
+.admin-kid .bg-\[\#070E1A\] { background-color: #220F5E !important; }
+.admin-kid .bg-\[\#070E1A\]\/95 { background-color: color-mix(in srgb, #220F5E 95%, transparent) !important; }
+.admin-kid .bg-\[\#070E1A\]\/85 { background-color: color-mix(in srgb, #220F5E 85%, transparent) !important; }
+.admin-kid .bg-\[\#070E1A\]\/88 { background-color: color-mix(in srgb, #220F5E 88%, transparent) !important; }
+.admin-kid .bg-\[\#070E1A\]\/80 { background-color: color-mix(in srgb, #220F5E 80%, transparent) !important; }
+.admin-kid .bg-\[\#070E1A\]\/90 { background-color: color-mix(in srgb, #220F5E 90%, transparent) !important; }
+.admin-kid .bg-\[\#0A1324\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#0A1324\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#0A1324\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#0A1324\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#0A1324\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#0A1324\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#0D192E\] { background-color: #34198C !important; }
+.admin-kid .bg-\[\#0D192E\]\/95 { background-color: color-mix(in srgb, #34198C 95%, transparent) !important; }
+.admin-kid .bg-\[\#0D192E\]\/85 { background-color: color-mix(in srgb, #34198C 85%, transparent) !important; }
+.admin-kid .bg-\[\#0D192E\]\/88 { background-color: color-mix(in srgb, #34198C 88%, transparent) !important; }
+.admin-kid .bg-\[\#0D192E\]\/80 { background-color: color-mix(in srgb, #34198C 80%, transparent) !important; }
+.admin-kid .bg-\[\#0D192E\]\/90 { background-color: color-mix(in srgb, #34198C 90%, transparent) !important; }
+.admin-kid .bg-\[\#081121\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#081121\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#081121\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#081121\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#081121\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#081121\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#081224\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#081224\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#081224\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#081224\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#081224\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#081224\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#0D182B\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#0D182B\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#0D182B\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#0D182B\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#0D182B\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#0D182B\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#0B1528\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#0B1528\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#0B1528\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#0B1528\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#0B1528\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#0B1528\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#040912\] { background-color: #1A0B4A !important; }
+.admin-kid .bg-\[\#040912\]\/95 { background-color: color-mix(in srgb, #1A0B4A 95%, transparent) !important; }
+.admin-kid .bg-\[\#040912\]\/85 { background-color: color-mix(in srgb, #1A0B4A 85%, transparent) !important; }
+.admin-kid .bg-\[\#040912\]\/88 { background-color: color-mix(in srgb, #1A0B4A 88%, transparent) !important; }
+.admin-kid .bg-\[\#040912\]\/80 { background-color: color-mix(in srgb, #1A0B4A 80%, transparent) !important; }
+.admin-kid .bg-\[\#040912\]\/90 { background-color: color-mix(in srgb, #1A0B4A 90%, transparent) !important; }
+.admin-kid .bg-\[\#132440\] { background-color: #3A1F99 !important; }
+.admin-kid .bg-\[\#132440\]\/95 { background-color: color-mix(in srgb, #3A1F99 95%, transparent) !important; }
+.admin-kid .bg-\[\#132440\]\/85 { background-color: color-mix(in srgb, #3A1F99 85%, transparent) !important; }
+.admin-kid .bg-\[\#132440\]\/88 { background-color: color-mix(in srgb, #3A1F99 88%, transparent) !important; }
+.admin-kid .bg-\[\#132440\]\/80 { background-color: color-mix(in srgb, #3A1F99 80%, transparent) !important; }
+.admin-kid .bg-\[\#132440\]\/90 { background-color: color-mix(in srgb, #3A1F99 90%, transparent) !important; }
+.admin-kid .bg-\[\#121D33\] { background-color: #2E1680 !important; }
+.admin-kid .bg-\[\#121D33\]\/95 { background-color: color-mix(in srgb, #2E1680 95%, transparent) !important; }
+.admin-kid .bg-\[\#121D33\]\/85 { background-color: color-mix(in srgb, #2E1680 85%, transparent) !important; }
+.admin-kid .bg-\[\#121D33\]\/88 { background-color: color-mix(in srgb, #2E1680 88%, transparent) !important; }
+.admin-kid .bg-\[\#121D33\]\/80 { background-color: color-mix(in srgb, #2E1680 80%, transparent) !important; }
+.admin-kid .bg-\[\#121D33\]\/90 { background-color: color-mix(in srgb, #2E1680 90%, transparent) !important; }
+.admin-kid .bg-\[\#0B172A\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#0B172A\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#0B172A\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#0B172A\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#0B172A\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#0B172A\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#0A1629\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#0A1629\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#0A1629\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#0A1629\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#0A1629\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#0A1629\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#0A1529\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#0A1529\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#0A1529\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#0A1529\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#0A1529\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#0A1529\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#08101E\] { background-color: #22105F !important; }
+.admin-kid .bg-\[\#08101E\]\/95 { background-color: color-mix(in srgb, #22105F 95%, transparent) !important; }
+.admin-kid .bg-\[\#08101E\]\/85 { background-color: color-mix(in srgb, #22105F 85%, transparent) !important; }
+.admin-kid .bg-\[\#08101E\]\/88 { background-color: color-mix(in srgb, #22105F 88%, transparent) !important; }
+.admin-kid .bg-\[\#08101E\]\/80 { background-color: color-mix(in srgb, #22105F 80%, transparent) !important; }
+.admin-kid .bg-\[\#08101E\]\/90 { background-color: color-mix(in srgb, #22105F 90%, transparent) !important; }
+.admin-kid .bg-\[\#071D34\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#071D34\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#071D34\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#071D34\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#071D34\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#071D34\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#071525\] { background-color: #2A1373 !important; }
+.admin-kid .bg-\[\#071525\]\/95 { background-color: color-mix(in srgb, #2A1373 95%, transparent) !important; }
+.admin-kid .bg-\[\#071525\]\/85 { background-color: color-mix(in srgb, #2A1373 85%, transparent) !important; }
+.admin-kid .bg-\[\#071525\]\/88 { background-color: color-mix(in srgb, #2A1373 88%, transparent) !important; }
+.admin-kid .bg-\[\#071525\]\/80 { background-color: color-mix(in srgb, #2A1373 80%, transparent) !important; }
+.admin-kid .bg-\[\#071525\]\/90 { background-color: color-mix(in srgb, #2A1373 90%, transparent) !important; }
+.admin-kid .bg-\[\#07131E\] { background-color: #22105F !important; }
+.admin-kid .bg-\[\#07131E\]\/95 { background-color: color-mix(in srgb, #22105F 95%, transparent) !important; }
+.admin-kid .bg-\[\#07131E\]\/85 { background-color: color-mix(in srgb, #22105F 85%, transparent) !important; }
+.admin-kid .bg-\[\#07131E\]\/88 { background-color: color-mix(in srgb, #22105F 88%, transparent) !important; }
+.admin-kid .bg-\[\#07131E\]\/80 { background-color: color-mix(in srgb, #22105F 80%, transparent) !important; }
+.admin-kid .bg-\[\#07131E\]\/90 { background-color: color-mix(in srgb, #22105F 90%, transparent) !important; }

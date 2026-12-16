@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Data runtime server (leaderboard berisi nama pemain, konten admin, riwayat)
+data/
+# Artefak kerja Google AI Studio
+.aistudio/
+*.tsbuildinfo

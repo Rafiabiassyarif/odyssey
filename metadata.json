@@ -1,0 +1,8 @@
+{
+  "name": "Game Odyssey Pelajar Nusantara",
+  "description": "Game petualangan RPG edukasi 20 level bergaya One Piece Odyssey untuk siswa SD kelas 4-6 dan SMP kelas 7-9, lengkap dengan pertarungan bos berbasis kuis, kustomisasi karakter seragam sekolah, dan leaderboard global.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
