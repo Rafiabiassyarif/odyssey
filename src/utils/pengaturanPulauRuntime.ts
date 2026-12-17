@@ -16,10 +16,14 @@ export async function fetchAllPengaturanPulauForStudents(): Promise<{
   stages: Record<number, StageIslandConfig>;
   updatedAt: string;
 }> {
+  // Batas waktu supaya klik stage tidak macet selamanya kalau jaringan tersendat.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch('/api/pengaturan-pulau', {
       method: 'GET',
       cache: 'no-store',
+      signal: controller.signal,
     });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
@@ -40,6 +44,8 @@ export async function fetchAllPengaturanPulauForStudents(): Promise<{
       stages: createDefaultAllStagesIslandConfig(),
       updatedAt: '',
     };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

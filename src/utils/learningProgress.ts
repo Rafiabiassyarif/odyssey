@@ -646,7 +646,7 @@ export function validateProgressBackupJson(rawText: string): ImportValidationRes
   };
 }
 
-function sanitizeLearningProgress(raw: Record<string, unknown>): LearningProgressData {
+export function sanitizeLearningProgress(raw: Record<string, unknown>): LearningProgressData {
   const culturalActivityStages = Array.isArray(raw.culturalActivityStages)
     ? raw.culturalActivityStages.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= getTotalStages())
     : [];

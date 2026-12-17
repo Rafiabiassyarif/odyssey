@@ -834,9 +834,15 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     [explorationBonus.bonusCoins, expBoostActive, level, maxPlayerHp, onBattleFinish, triggerScreenVfx]
   );
 
+  // Kunci jawaban: fase baru berganti setelah animasi (~1 dtk). Tanpa kunci, klik dobel / timer habis
+  // saat animasi bisa menghitung jawaban dua kali (damage & hadiah dobel).
+  const answerLockedRef = useRef(false);
+
   const resolveAnswer = useCallback(
     (optionIndex: number | null) => {
       if (phase !== 'QUIZ_ACTIVE' || !currentQuestion) return;
+      if (answerLockedRef.current) return;
+      answerLockedRef.current = true;
 
       const isCorrect = optionIndex === currentQuestion.correctIndex;
       const elapsedSeconds = maxTimeForTurn - timeLeft;
@@ -1024,7 +1030,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
 
   // Quiz countdown timer (active ONLY in 'tantangan' mode; 'santai' mode has zero timeout pressure)
   useEffect(() => {
-    if (phase !== 'QUIZ_ACTIVE' || isSantaiMode) return;
+    if (phase !== 'QUIZ_ACTIVE' || isSantaiMode || answerLockedRef.current) return;
     if (timeLeft <= 0) {
       resolveAnswer(null);
       return;
@@ -1043,6 +1049,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     setMaxTimeForTurn(skill.timeLimitSec);
     setTimeLeft(skill.timeLimitSec);
     setSelectedOption(null);
+    answerLockedRef.current = false;
     setPhase('QUIZ_ACTIVE');
   };
 
@@ -1234,6 +1241,8 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     setTurnEmotionBuff('none');
     setFriendCheerUsed(false);
     setEmotionUsedThisTurn(false);
+    // Gulungan EXP hanya berlaku untuk satu pertarungan.
+    setExpBoostActive(false);
     setHeroHudPose('idle');
     setPlayerHp(maxPlayerHp);
     setPlayerSp(Math.min(maxPlayerSp, Math.round(maxPlayerSp * 0.55)));
@@ -1798,6 +1807,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => resolveAnswer(idx)}
+                      disabled={selectedOption !== null}
                       style={{
                         background: isCorrectHint ? '#3DDC97' : ['#FF4F79', '#4CC9F0', '#FFC93C', '#7B5CFF'][idx % 4],
                         animationDelay: `${idx * 70}ms`,

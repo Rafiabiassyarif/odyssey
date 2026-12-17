@@ -548,6 +548,10 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
   const canChallengeBoss = canChallengeStageBoss(profile, level.level, cultureCompleted);
   const canChallengeBossRef = useRef<boolean>(canChallengeBoss);
   const bossGateCooldownRef = useRef<number>(0);
+  // Popup jarak dekat baru boleh muncul lagi setelah pemain menjauh dulu (tidak muncul berulang saat diam).
+  const friendArmedRef = useRef<boolean>(true);
+  const npcArmedRef = useRef<boolean>(true);
+  const bossGateArmedRef = useRef<boolean>(true);
   const storyPausedRef = useRef<boolean>(storyCutsceneOpen);
   const triggeredBossRef = useRef<boolean>(false);
   const mobCoinsRef = useRef<number>(0);
@@ -638,6 +642,8 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
   const studyTip = subjectInfo.studyTips[(level.level - 1) % subjectInfo.studyTips.length];
 
   const openFriendConversation = useCallback(() => {
+    // Jangan menumpuk dialog di atas pertarungan atau dialog lain.
+    if (skirmishRef.current || activeConversationRef.current) return;
     clickTargetRef.current = null;
     const conv = buildFriendConversation(profile.name, companion, level, stageCulture);
     setActiveConversation(conv);
@@ -670,6 +676,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
 
   const openLiveCultureScene = useCallback((section: 'house' | 'situs' = 'house') => {
     if (!liveCultureScene) return;
+    if (skirmishRef.current || activeConversationRef.current) return;
     clickTargetRef.current = null;
     setNearLiveGuide(false);
     nearLiveGuideRef.current = false;
@@ -695,6 +702,10 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     liveBottomPanelPxRef.current = 0;
     voiceEngine.stopSpeaking();
     voiceEngine.stopListening();
+    // Event ketukan lama jangan terbawa ke sanggar berikutnya.
+    setLivePartTap(null);
+    setLiveAttireEvent(null);
+    setLiveWarungEvent(null);
     houseGuideBubbleRef.current?.show('warm', stageLandmarks.traditionalHouse.name, 0);
   }, [stageLandmarks.traditionalHouse.name]);
 
@@ -789,6 +800,10 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     if (!nearLiveGuide || liveCultureOpen || !liveCultureScene) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key.toLowerCase() === 'f') {
+        // Enter di tombol/kolom isian milik dialog lain jangan membuka Rumah Adat.
+        const t = e.target as HTMLElement | null;
+        if (t && t.closest('button, input, textarea, select, [role="dialog"]')) return;
+        if (skirmishRef.current || activeConversationRef.current || storyPausedRef.current) return;
         e.preventDefault();
         openLiveCultureScene(nearLiveGuideSection);
       }
@@ -1004,6 +1019,8 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
   }, [fieldBag.hp_potion, fieldHp, heroStats.maxHp, triggerScreenVfx]);
 
   const triggerBattle = useCallback(() => {
+    // Bos tidak boleh dimulai di tengah pertarungan kecil (melewati skirmish).
+    if (skirmishRef.current) return;
     if (!canChallengeBossRef.current) {
       soundFx.click();
       clickTargetRef.current = null;
@@ -1970,6 +1987,8 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
 
     const onPointerDown = (e: PointerEvent) => {
       worldAudio.unlock();
+      // Klik kanan/tengah membuka menu konteks dan pointerup-nya hilang: abaikan.
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       lastX = e.clientX;
       downX = e.clientX;
       downY = e.clientY;
@@ -2016,6 +2035,10 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       }
 
       if (!isDragging) return;
+      if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+        isDragging = false;
+        return;
+      }
       const dx = e.clientX - lastX;
       lastX = e.clientX;
       camYaw -= dx * 0.0065;
@@ -2157,6 +2180,9 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       worldAudio.unlock();
       if (storyPausedRef.current) return;
+      // Slider/kolom isian (mis. pengaturan suara) pakai panah sendiri; jangan gerakkan karakter.
+      const keyTarget = e.target as HTMLElement | null;
+      if (keyTarget && keyTarget.closest('input, textarea, select, [role="dialog"]')) return;
       keysRef.current[e.code] = true;
       if (e.code === 'Space' && !skirmishRef.current && playerRig.group.position.y <= 0.02) {
         jumpVelocityRef.current = 5.4;
@@ -2169,10 +2195,14 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current[e.code] = false;
     };
+    const onPointerCancel = () => {
+      isDragging = false;
+    };
 
     ctx.renderer.domElement.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
@@ -2946,22 +2976,30 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
         }
 
         // Approach 3D Schoolmate Friend -> Opens Voiced Emotional Conversation!
+        const distFriend = Math.hypot(px - FRIEND_POS.x, pz - FRIEND_POS.z);
+        if (distFriend > 5) friendArmedRef.current = true;
         if (
           !activeConversationRef.current &&
+          friendArmedRef.current &&
           friendProximityCooldownRef.current <= 0 &&
-          Math.hypot(px - FRIEND_POS.x, pz - FRIEND_POS.z) < 3.6
+          distFriend < 3.6
         ) {
           friendProximityCooldownRef.current = 7.5;
+          friendArmedRef.current = false;
           openFriendConvRef.current();
         }
 
         // Approach Regional Traditional-Attire Mentor NPC -> Opens Voiced Cultural & Study Conversation!
+        const distNpc = Math.hypot(px - NPC_POS.x, pz - NPC_POS.z);
+        if (distNpc > 5) npcArmedRef.current = true;
         if (
           !activeConversationRef.current &&
+          npcArmedRef.current &&
           npcProximityCooldownRef.current <= 0 &&
-          Math.hypot(px - NPC_POS.x, pz - NPC_POS.z) < 3.5
+          distNpc < 3.5
         ) {
           npcProximityCooldownRef.current = 7.5;
+          npcArmedRef.current = false;
           openMentorConvRef.current();
         }
 
@@ -3029,11 +3067,14 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
         if (bossGateCooldownRef.current > 0) {
           bossGateCooldownRef.current = Math.max(0, bossGateCooldownRef.current - delta);
         }
-        if (!triggeredBossRef.current && Math.hypot(px - BOSS_POS.x, pz - BOSS_POS.z) < 5.6) {
+        const distBoss = Math.hypot(px - BOSS_POS.x, pz - BOSS_POS.z);
+        if (distBoss > 7.5) bossGateArmedRef.current = true;
+        if (!triggeredBossRef.current && distBoss < 5.6) {
           if (canChallengeBossRef.current) {
             triggerBattleRef.current();
-          } else if (bossGateCooldownRef.current <= 0) {
+          } else if (bossGateCooldownRef.current <= 0 && bossGateArmedRef.current) {
             bossGateCooldownRef.current = 4.5;
+            bossGateArmedRef.current = false;
             triggerBattleRef.current();
           }
         }
@@ -3665,6 +3706,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       ctx.renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       if (handleIsTimeout) window.clearTimeout(handleId);
@@ -3792,9 +3834,16 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     const onGlobalRelease = (e: PointerEvent) => {
       if (joystickPointerIdRef.current === e.pointerId) resetJoystick();
     };
-    const onBlur = () => resetJoystick();
+    // Tombol yang ditahan saat pindah aplikasi tidak pernah dapat keyup: kosongkan juga.
+    const onBlur = () => {
+      resetJoystick();
+      keysRef.current = {};
+    };
     const onVisibility = () => {
-      if (document.hidden) resetJoystick();
+      if (document.hidden) {
+        resetJoystick();
+        keysRef.current = {};
+      }
     };
     window.addEventListener('pointerup', onGlobalRelease, true);
     window.addEventListener('pointercancel', onGlobalRelease, true);
@@ -3860,7 +3909,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
   return (
     <div className="relative h-full w-full flex-1 overflow-hidden bg-[#1D0C4F]">
       {/* 100% Full-Viewport Third-Person 3D Open-Island Canvas */}
-      <div ref={mountRef} className="h-full w-full cursor-pointer select-none" />
+      <div ref={mountRef} className="h-full w-full cursor-pointer select-none touch-none" />
 
       {/* Elemental Screen Glow Overlay (Item / Checkpoint / Skirmish Victory) */}
       <ScreenVfxOverlay event={screenVfx} />
@@ -3883,10 +3932,10 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       )}
 
       {/* TOP-RIGHT: Unified "Tujuan" Menu on Compact Mobile OR Full Action Bar + Minimap on Desktop */}
-      {!liveCultureOpen && (
+      {!liveCultureOpen && !skirmish && (
         <div
           ref={tujuanMenuRef}
-          className="absolute right-3 top-3 z-30 flex flex-col items-end gap-2 sm:right-4 sm:top-4"
+          className={`absolute right-3 top-3 ${tujuanOpen ? 'z-40' : 'z-30'} flex flex-col items-end gap-2 sm:right-4 sm:top-4`}
         >
           {isCompactViewport ? (
             <div className="relative flex flex-col items-end">
@@ -4512,7 +4561,11 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
               onPointerDown={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
-                e.currentTarget.setPointerCapture(e.pointerId);
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // Beberapa browser HP menolak capture untuk pointer yang sudah tidak aktif; stik tetap jalan.
+                }
                 joystickPointerIdRef.current = e.pointerId;
                 updateJoystickFromClient(e.clientX, e.clientY);
               }}

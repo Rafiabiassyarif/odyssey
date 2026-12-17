@@ -5,6 +5,21 @@ import './index.css';
 import {loadKontenTambahan} from './utils/kontenTambahanRuntime';
 import {loadSponsor} from './utils/sponsorRuntime';
 
+// Setelah deploy, chunk lama hilang: Vite memicu event ini. Muat ulang sekali (maks 1x per menit).
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    const key = 'odyssey:chunk-reload';
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (!last || Date.now() - last > 60_000) {
+      sessionStorage.setItem(key, String(Date.now()));
+      event.preventDefault();
+      window.location.reload();
+    }
+  } catch {
+    // sessionStorage tidak tersedia: biarkan error ditangani ErrorBoundary.
+  }
+});
+
 interface ErrorBoundaryState {
   hasError: boolean;
 }

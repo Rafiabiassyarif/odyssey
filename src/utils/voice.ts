@@ -777,6 +777,8 @@ class VoiceInteractionEngine {
     this.progressTimer = window.setInterval(() => {
       if (seq !== this.speakSeq || this.playbackState.paused) return;
       const elapsedMs = performance.now() - this.speechStartMs;
+      // Dipakai saat jeda/lanjut supaya subtitle tidak mulai dari awal lagi.
+      this.speechPausedElapsedMs = elapsedMs;
       const progress = Math.min(1, elapsedMs / estDurationMs);
       const mouth = progress < 1 ? 0.35 + 0.65 * Math.abs(Math.sin(elapsedMs * 0.018)) : 0;
 
@@ -1180,6 +1182,8 @@ class VoiceInteractionEngine {
         },
       };
 
+      // Simpan opsi berantai supaya lanjut setelah jeda tetap memutar kalimat berikutnya.
+      this.activeOptions = chainedOptions;
       this.dispatchSingleSentence(item.text, locked, emotion, seq, chainedOptions);
     };
 

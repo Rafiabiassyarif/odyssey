@@ -1152,7 +1152,8 @@ let leaderboardStore: StoredLeaderboardEntry[] = loadEntries();
 
 // Batas kiriman peringkat: per IP (jendela 10 menit) + jeda minimum per id pelajar.
 const LEADERBOARD_WINDOW_MS = 10 * 60 * 1000;
-const LEADERBOARD_MAX_POSTS_PER_WINDOW = 30;
+// Satu sekolah sering berbagi 1 IP (NAT): batas per IP harus cukup untuk satu kelas.
+const LEADERBOARD_MAX_POSTS_PER_WINDOW = 300;
 const LEADERBOARD_MIN_INTERVAL_PER_ID_MS = 2000;
 const leaderboardPostsByIp = new Map<string, number[]>();
 const leaderboardLastPostById = new Map<string, number>();
@@ -1236,7 +1237,11 @@ async function startServer() {
       req.path === '/api/admin/bank-soal/massal' ||
       req.path === '/api/admin/peta-kurikulum/massal' ||
       req.path === '/api/admin/pengaturan-pulau' ||
-      req.path === '/api/admin/pengaturan-pulau/massal'
+      req.path === '/api/admin/pengaturan-pulau/massal' ||
+      // Rute di bawah ini punya parser sendiri dengan batas lebih besar (logo sponsor, konten tambahan).
+      req.path === '/api/admin/konten-tambahan' ||
+      req.path === '/api/admin/sponsor' ||
+      req.path === '/api/admin/sponsor-logo'
     ) {
       next();
       return;
@@ -3670,11 +3675,45 @@ async function startServer() {
     app.use('/_ort_wasm', (_req, res) => {
       res.status(404).end();
     });
-    app.use(express.static(distPath));
+    // File hasil build ber-hash: boleh di-cache lama. index.html selalu dicek ulang supaya
+    // pemain dapat versi baru setelah deploy (bukan chunk lama yang sudah dihapus).
+    app.use(
+      express.static(distPath, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+    // Chunk/API yang tidak ada harus 404, jangan dibalas index.html (memicu error MIME di browser).
+    app.use(['/assets', '/api'], (_req, res) => {
+      res.status(404).json({ error: 'Tidak ditemukan.' });
+    });
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
+  // Error body (terlalu besar / JSON rusak) dibalas JSON yang jelas, bukan halaman HTML bawaan Express.
+  app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const status = Number(err?.status || err?.statusCode) || 500;
+    const message =
+      err?.type === 'entity.too.large'
+        ? 'Data terlalu besar.'
+        : status >= 400 && status < 500
+          ? 'Permintaan tidak valid.'
+          : 'Terjadi kesalahan server.';
+    if (status >= 500) console.error('[server] error', req.method, req.path, err);
+    res.status(status).json({ error: message });
+  });
 
   // HOST=127.0.0.1 di server yang dibelakangi reverse proxy (nginx) supaya port tidak terbuka ke luar.
   const HOST = process.env.HOST?.trim() || '0.0.0.0';

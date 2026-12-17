@@ -56,6 +56,7 @@ import {
   SEEN_STORIES_STORAGE_KEY,
   canChallengeStageBoss,
   getBattleTimerMode,
+  sanitizeLearningProgress,
   type ProgressBackupFile,
 } from './utils/learningProgress';
 import { soundFx } from './utils/sound';
@@ -97,6 +98,18 @@ function lazyWithRetry<T extends ComponentType<any>>(
           await new Promise((resolve) => window.setTimeout(resolve, 400 * (attempt + 1)));
         }
       }
+    }
+    // Gagal terus biasanya karena ada deploy baru (chunk lama sudah dihapus): muat ulang halaman sekali.
+    try {
+      const key = 'odyssey:chunk-reload';
+      const last = Number(sessionStorage.getItem(key) || 0);
+      if (!last || Date.now() - last > 60_000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+        return await new Promise<never>(() => {});
+      }
+    } catch {
+      // sessionStorage tidak tersedia: lanjut lempar error ke ErrorBoundary.
     }
     throw lastError;
   });
@@ -228,7 +241,8 @@ function normalizeSavedProfile(parsed: Partial<PlayerProfile> | null | undefined
         : 0,
     highestLevelUnlocked:
       typeof parsed.highestLevelUnlocked === 'number' && Number.isFinite(parsed.highestLevelUnlocked)
-        ? Math.max(1, Math.min(getTotalStages(), parsed.highestLevelUnlocked))
+        ? // Jangan turunkan di bawah nilai tersimpan: jumlah stage bisa sementara 20 kalau konten tambahan gagal dimuat.
+          Math.max(1, Math.min(Math.max(getTotalStages(), 500), Math.floor(parsed.highestLevelUnlocked)))
         : 1,
     completedLevels:
       parsed.completedLevels && typeof parsed.completedLevels === 'object' && !Array.isArray(parsed.completedLevels)
@@ -285,6 +299,16 @@ function normalizeSavedProfile(parsed: Partial<PlayerProfile> | null | undefined
     },
     discoveredCultures: Array.isArray(parsed.discoveredCultures) ? parsed.discoveredCultures : [],
     battleTimerMode: parsed.battleTimerMode,
+    // Koleksi & progres belajar ikut disimpan; dulu terbuang saat reload/"Lanjutkan".
+    wardrobeAttires: Array.isArray(parsed.wardrobeAttires)
+      ? parsed.wardrobeAttires.filter((a) => typeof a === 'string')
+      : [],
+    culinaryBookDishes: Array.isArray(parsed.culinaryBookDishes)
+      ? parsed.culinaryBookDishes.filter((d) => typeof d === 'string')
+      : [],
+    ...(parsed.learningProgress && typeof parsed.learningProgress === 'object' && !Array.isArray(parsed.learningProgress)
+      ? { learningProgress: sanitizeLearningProgress(parsed.learningProgress as unknown as Record<string, unknown>) }
+      : {}),
   };
 }
 
@@ -534,10 +558,12 @@ export default function App() {
   }, [profile, screen, activeCutscene, inAdminMode, adminView]);
 
   // Sync student profile to Global Leaderboard API (STRICTLY skipped in Mode Admin)
-  const syncLeaderboard = useCallback(async (nextProfile: PlayerProfile) => {
-    if (isAdminModeActive() || nextProfile.id === 'admin_test_profile') {
-      return;
-    }
+  // Kiriman skor digabung (debounce) supaya tidak kena batas server; 429 dicoba ulang beberapa kali.
+  const leaderboardPendingRef = useRef<PlayerProfile | null>(null);
+  const leaderboardTimerRef = useRef<number | null>(null);
+  const leaderboardRetryRef = useRef(0);
+
+  const sendLeaderboardNow = useCallback(async (nextProfile: PlayerProfile): Promise<boolean> => {
     const completedCount = Object.values(nextProfile.completedLevels).filter((c) => c.completed).length;
     const totalStars = Object.values(nextProfile.completedLevels).reduce((sum, c) => sum + c.stars, 0);
     const accuracy =
@@ -546,7 +572,7 @@ export default function App() {
         : 0;
 
     try {
-      await fetch('/api/leaderboard', {
+      const res = await fetch('/api/leaderboard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -563,10 +589,55 @@ export default function App() {
           customization: nextProfile.customization,
         }),
       });
+      return res.status !== 429;
     } catch {
       // Non-blocking sync
+      return true;
     }
   }, []);
+
+  const flushLeaderboard = useCallback(async () => {
+    leaderboardTimerRef.current = null;
+    const pending = leaderboardPendingRef.current;
+    if (!pending) return;
+    leaderboardPendingRef.current = null;
+    const ok = await sendLeaderboardNow(pending);
+    if (!ok && leaderboardRetryRef.current < 3) {
+      leaderboardRetryRef.current += 1;
+      // Jangan timpa data yang lebih baru yang masuk selama menunggu.
+      if (!leaderboardPendingRef.current) leaderboardPendingRef.current = pending;
+      if (leaderboardTimerRef.current === null) {
+        leaderboardTimerRef.current = window.setTimeout(() => void flushLeaderboard(), 4000 * leaderboardRetryRef.current);
+      }
+      return;
+    }
+    leaderboardRetryRef.current = 0;
+  }, [sendLeaderboardNow]);
+
+  const syncLeaderboard = useCallback(
+    async (nextProfile: PlayerProfile) => {
+      if (isAdminModeActive() || nextProfile.id === 'admin_test_profile') {
+        return;
+      }
+      leaderboardPendingRef.current = nextProfile;
+      if (leaderboardTimerRef.current !== null) window.clearTimeout(leaderboardTimerRef.current);
+      leaderboardTimerRef.current = window.setTimeout(() => void flushLeaderboard(), 2500);
+    },
+    [flushLeaderboard]
+  );
+
+  // Kirim sisa skor yang belum terkirim saat tab ditutup/disembunyikan.
+  useEffect(() => {
+    const flushOnHide = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (leaderboardTimerRef.current !== null) {
+        window.clearTimeout(leaderboardTimerRef.current);
+        void flushLeaderboard();
+      }
+    };
+    document.addEventListener('visibilitychange', flushOnHide);
+    return () => document.removeEventListener('visibilitychange', flushOnHide);
+  }, [flushLeaderboard]);
 
   const handleSetupComplete = (data: {
     name: string;

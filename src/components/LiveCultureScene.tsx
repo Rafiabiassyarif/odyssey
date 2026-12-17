@@ -2608,6 +2608,8 @@ export const LiveCultureScene: React.FC<LiveCultureSceneProps> = ({
   // Always-visible "Ulangi" button handler
   const handleRepeat = useCallback(() => {
     soundFx.click();
+    // Toggle suara di dialog lain bisa mematikan mesin suara global; tombol Ulangi menyalakannya lagi.
+    voiceEngine.enabled = true;
     if (audioSettings.get().muted) {
       audioSettings.update({ muted: false });
       voiceEngine.enabled = true;
@@ -3145,6 +3147,8 @@ export const LiveCultureScene: React.FC<LiveCultureSceneProps> = ({
   // Full keyboard accessibility (1-5 ingredients/choices, Space/Enter to act/continue, R to repeat, Escape to exit)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Modal (mis. Pengaturan Suara) di atas sanggar: tombolnya milik modal, bukan adegan.
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         handleExit();

@@ -324,6 +324,8 @@ export function createStudioContext(
     });
     envTexture.dispose();
     renderer.dispose();
+    // Lepas konteks WebGL segera; HP membatasi jumlah konteks aktif (layar hitam setelah beberapa stage).
+    renderer.forceContextLoss();
     if (renderer.domElement.parentNode === container) {
       container.removeChild(renderer.domElement);
     }
