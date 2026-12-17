@@ -20,6 +20,7 @@ import {
   Swords,
   Unlock,
   Volume2,
+  Store,
 } from 'lucide-react';
 import { getSubjectsForTier } from '../data/curriculum';
 import { getLiveCultureSceneForLevel } from '../data/cultureScenes';
@@ -30,6 +31,7 @@ import { VoiceStudioPage, type StudioTab } from '../dev/VoiceStudioPage';
 import { BankSoalTab } from './BankSoalTab';
 import { PengaturanPulauTab } from './PengaturanPulauTab';
 import { KontenTambahanTab } from './KontenTambahanTab';
+import { SponsorTab } from './SponsorTab';
 import {
   loadBuatSoalJsonDraft,
   loadNaskahDraftsFromSession,
@@ -58,7 +60,7 @@ import type { BodyStyle, GradeLevel, PlayerProfile, SchoolTier, SubjectId } from
 import type { AdminTestFlags } from '../utils/adminRuntime';
 import { loadBankSoalAvailability } from '../utils/bankSoalRuntime';
 
-export type AdminDashboardTab = 'uji' | 'pulau' | 'buat' | 'suara' | 'bank_soal' | 'perlu_dicek';
+export type AdminDashboardTab = 'uji' | 'pulau' | 'buat' | 'sponsor' | 'suara' | 'bank_soal' | 'perlu_dicek';
 export type AdminLaunchMode = 'explore' | 'culture' | 'boss';
 
 export type AdminToastInput = Omit<AdminToastItem, 'id'>;
@@ -673,6 +675,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         icon: <Sparkles className="h-4 w-4 shrink-0" />,
       },
       {
+        id: 'sponsor',
+        label: 'Sponsor & Iklan',
+        shortLabel: 'Sponsor',
+        emoji: '🏪',
+        icon: <Store className="h-4 w-4 shrink-0" />,
+      },
+      {
         id: 'suara',
         label: 'Suara Karakter',
         shortLabel: 'Suara',
@@ -1126,6 +1135,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           onAuthExpired={onAuthExpired}
           onLaunchStage={(stage, mode) => onLaunchStage(stage, mode)}
         />
+      ) : activeTab === 'sponsor' ? (
+        <SponsorTab onPushToast={pushToast} onAuthExpired={onAuthExpired} />
       ) : activeTab === 'suara' ? (
         <VoiceStudioPage
           embeddedInAdmin

@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import {loadKontenTambahan} from './utils/kontenTambahanRuntime';
+import {loadSponsor} from './utils/sponsorRuntime';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -54,8 +55,8 @@ if (import.meta.env.DEV && location.hash.startsWith('#chibi')) {
     mountChibiPreview(document.getElementById('root')!)
   );
 } else {
-  // Stage & karakter buatan admin dipasang dulu, baru game digambar.
-  void loadKontenTambahan().finally(() => {
+  // Stage & karakter buatan admin serta sponsor peta dipasang dulu, baru game digambar.
+  void Promise.allSettled([loadKontenTambahan(), loadSponsor()]).finally(() => {
     createRoot(document.getElementById('root')!).render(
       <AppErrorBoundary>
         <App />

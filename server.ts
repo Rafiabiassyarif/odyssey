@@ -57,6 +57,12 @@ import {
 } from './src/data/kontenTambahan.ts';
 import { STUDENT_VARIANTS } from './src/data/characters.ts';
 import { applyKontenTambahan } from './src/utils/kontenTambahanRuntime.ts';
+import {
+  SPONSOR_LOGO_FILE_RE,
+  SPONSOR_LOGO_MAX_BYTES,
+  sanitizeSponsorData,
+  type SponsorData,
+} from './src/data/sponsor.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -80,6 +86,8 @@ const DATA_BANK_SOAL_FILE = path.resolve(DATA_DIR, 'bank-soal.json');
 const DATA_PETA_KURIKULUM_FILE = path.resolve(DATA_DIR, 'peta-kurikulum.json');
 const DATA_PENGATURAN_PULAU_FILE = path.resolve(DATA_DIR, 'pengaturan-pulau.json');
 const DATA_KONTEN_TAMBAHAN_FILE = path.resolve(DATA_DIR, 'konten-tambahan.json');
+const DATA_SPONSOR_FILE = path.resolve(DATA_DIR, 'sponsor.json');
+const DATA_SPONSOR_LOGO_DIR = path.resolve(DATA_DIR, 'sponsor-logo');
 const DATA_RIWAYAT_DIR = path.resolve(DATA_DIR, 'riwayat');
 const DATA_ADMIN_SESSIONS_FILE = HAS_EXPLICIT_DATA_DIR
   ? path.resolve(DATA_DIR, '.admin-sessions.json')
@@ -646,6 +654,46 @@ const kontenTambahanStore: KontenTambahanData = loadKontenTambahanFromDisk();
 const BUILTIN_CHARACTER_IDS: ReadonlySet<string> = new Set(STUDENT_VARIANTS.map((v) => v.id));
 // Pasang stage tambahan ke LEVELS server supaya Pengaturan Pulau & validasi mengenal stage 21+.
 applyKontenTambahan(kontenTambahanStore);
+
+// =========================================================================
+// SPONSOR / IKLAN DI PETA (warung & baliho merek)
+// =========================================================================
+
+function loadSponsorFromDisk(): SponsorData {
+  try {
+    if (!fs.existsSync(DATA_SPONSOR_FILE)) return sanitizeSponsorData(null);
+    return sanitizeSponsorData(JSON.parse(fs.readFileSync(DATA_SPONSOR_FILE, 'utf8')));
+  } catch {
+    return sanitizeSponsorData(null);
+  }
+}
+
+let sponsorStore: SponsorData = loadSponsorFromDisk();
+
+/** Hapus logo yang sudah tidak dipakai sponsor mana pun (hanya file berpola sp_*.ext). */
+function pruneUnusedSponsorLogos(keep: ReadonlySet<string>, minAgeMs: number): void {
+  try {
+    if (!fs.existsSync(DATA_SPONSOR_LOGO_DIR)) return;
+    const now = Date.now();
+    for (const name of fs.readdirSync(DATA_SPONSOR_LOGO_DIR)) {
+      if (!SPONSOR_LOGO_FILE_RE.test(name) || keep.has(name)) continue;
+      const full = path.join(DATA_SPONSOR_LOGO_DIR, name);
+      // Logo yang baru diunggah (belum sempat disimpan) dibiarkan dulu.
+      if (now - fs.statSync(full).mtimeMs < minAgeMs) continue;
+      fs.unlinkSync(full);
+    }
+  } catch (err) {
+    console.warn('Gagal merapikan logo sponsor:', err);
+  }
+}
+
+/** Cek tanda tangan file supaya yang diunggah benar-benar gambar PNG/JPEG/WebP. */
+function detectSponsorImageExt(buf: Buffer): 'png' | 'jpg' | 'webp' | null {
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
 
 /** Jumlah stage yang bisa dimainkan: 20 bawaan + stage tambahan admin. */
 function getTotalStageCount(): number {
@@ -1259,6 +1307,33 @@ async function startServer() {
   app.get('/api/konten-tambahan', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json(kontenTambahanStore);
+  });
+
+  // GET /api/sponsor — Sponsor aktif untuk peta jelajah (publik)
+  app.get('/api/sponsor', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      version: 1,
+      updatedAt: sponsorStore.updatedAt,
+      sponsors: sponsorStore.sponsors.filter((s) => s.aktif),
+    });
+  });
+
+  // GET /api/sponsor-logo/:file — Gambar logo sponsor (nama file unik, aman di-cache)
+  app.get('/api/sponsor-logo/:file', (req, res) => {
+    const file = String(req.params.file ?? '');
+    if (!SPONSOR_LOGO_FILE_RE.test(file)) {
+      res.status(404).end();
+      return;
+    }
+    const full = path.join(DATA_SPONSOR_LOGO_DIR, file);
+    if (!fs.existsSync(full)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.sendFile(full);
   });
 
   // GET /api/pengaturan-pulau — Public read of saved island settings for students (falls back safely to defaults)
@@ -3515,6 +3590,57 @@ async function startServer() {
       res.json({ ok: true, ...kontenTambahanStore });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Gagal menyimpan konten tambahan.' });
+    }
+  });
+
+  // GET /api/admin/sponsor — Semua sponsor (termasuk yang nonaktif) untuk editor admin
+  app.get('/api/admin/sponsor', (_req, res) => {
+    res.json(sponsorStore);
+  });
+
+  // PUT /api/admin/sponsor — Simpan seluruh daftar sponsor
+  app.put('/api/admin/sponsor', express.json({ limit: '256kb' }), (req, res) => {
+    try {
+      const clean = sanitizeSponsorData(req.body);
+      // Logo harus benar-benar ada di server.
+      for (const s of clean.sponsors) {
+        if (s.logo && !fs.existsSync(path.join(DATA_SPONSOR_LOGO_DIR, s.logo))) s.logo = '';
+      }
+      clean.updatedAt = new Date().toISOString();
+      writeFileAtomicWithBackup(DATA_SPONSOR_FILE, JSON.stringify(clean, null, 2), 'sponsor');
+      sponsorStore = clean;
+      pruneUnusedSponsorLogos(new Set(clean.sponsors.map((s) => s.logo).filter(Boolean)), 60 * 60 * 1000);
+      res.json({ ok: true, ...sponsorStore });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Gagal menyimpan sponsor.' });
+    }
+  });
+
+  // POST /api/admin/sponsor-logo — Unggah logo (data URL base64 PNG/JPEG/WebP, maks 2 MB)
+  app.post('/api/admin/sponsor-logo', express.json({ limit: '4mb' }), (req, res) => {
+    try {
+      const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
+      const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+      if (!match) {
+        res.status(400).json({ error: 'Format logo harus PNG, JPG, atau WebP.' });
+        return;
+      }
+      const buf = Buffer.from(match[2], 'base64');
+      if (buf.length === 0 || buf.length > SPONSOR_LOGO_MAX_BYTES) {
+        res.status(400).json({ error: 'Ukuran logo maksimal 2 MB.' });
+        return;
+      }
+      const ext = detectSponsorImageExt(buf);
+      if (!ext) {
+        res.status(400).json({ error: 'Isi file bukan gambar PNG/JPG/WebP yang sah.' });
+        return;
+      }
+      fs.mkdirSync(DATA_SPONSOR_LOGO_DIR, { recursive: true });
+      const file = `sp_${crypto.randomBytes(9).toString('hex')}.${ext}`;
+      fs.writeFileSync(path.join(DATA_SPONSOR_LOGO_DIR, file), buf);
+      res.json({ ok: true, file });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Gagal mengunggah logo.' });
     }
   });
 

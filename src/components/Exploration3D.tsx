@@ -53,6 +53,9 @@ import {
   getExplorationPlayableRadius,
 } from '../three/buildBiome3D';
 import { buildRadarIslandPolygon } from '../three/islandGeometry';
+import { buildSponsorStand3D, type SponsorStand3D } from '../three/buildSponsorStand3D';
+import { getSponsorsForStage } from '../utils/sponsorRuntime';
+import { SPONSOR_SLOTS } from '../data/sponsor';
 import {
   animateMob3D,
   buildMob3D,
@@ -70,6 +73,7 @@ import {
   advanceDifficultyOnMobDefeat,
   computeDifficultyModifiers,
   computeIslandSpawnLayout,
+  resolveSponsorPlacements,
   createDefaultStageIslandConfig,
   createInitialDifficultyProgress,
   updateDifficultyOnWrongAnswer,
@@ -1838,6 +1842,42 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
         }
       }
     };
+
+    // 4e. Sponsor peta (warung / baliho merek) dari admin — ditaruh di daratan aman
+    const sponsorStands: SponsorStand3D[] = [];
+    {
+      const sponsors = getSponsorsForStage(level.level);
+      if (sponsors.length > 0) {
+        const placements = resolveSponsorPlacements(
+          level.arcId,
+          sponsors.map((sp) => SPONSOR_SLOTS[sp.slot] ?? SPONSOR_SLOTS[0]),
+          [
+            ...chestConfigs.map((c) => ({ x: c.pos.x, z: c.pos.z })),
+            // Semua bangunan/NPC yang sudah berdiri (rumah adat, warung kuliner, monumen, dst.)
+            ...obstacles.map((o) => ({ x: o.x, z: o.z, radius: o.radius })),
+          ]
+        );
+        sponsors.forEach((sp, i) => {
+          const at = placements[i];
+          if (!at) return;
+          const stand = buildSponsorStand3D(sp);
+          stand.group.position.set(at.x, 0, at.z);
+          // Dekat titik awal: hadap ke pemain yang baru mendarat; selain itu hadap ke tengah pulau
+          const nearSpawn = Math.hypot(at.x - SPAWN_POS.x, at.z - SPAWN_POS.z) < 22;
+          const faceX = nearSpawn ? SPAWN_POS.x : 0;
+          const faceZ = nearSpawn ? SPAWN_POS.z : 0;
+          const rotY = Math.atan2(faceX - at.x, faceZ - at.z);
+          stand.group.rotation.y = rotY;
+          ctx.scene.add(stand.group);
+          const cosR = Math.cos(rotY);
+          const sinR = Math.sin(rotY);
+          for (const c of stand.colliders) {
+            obstacles.push({ x: at.x + c.x * cosR + c.z * sinR, z: at.z - c.x * sinR + c.z * cosR, radius: c.radius });
+          }
+          sponsorStands.push(stand);
+        });
+      }
+    }
 
     // 5. Build Roaming 3D Villains & Wild Beasts (0-20 configured per stage, wrapped across biome roster)
     const roster = withHantuDaerah(getBiomeMobRoster(level.arcId, level.level), level.level, level.regionId);
@@ -3669,6 +3709,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       friendRig.dispose();
       classmateRigs.forEach((r) => r.dispose());
       playerRig.dispose();
+      sponsorStands.forEach((s) => s.dispose());
       ctx.dispose();
     };
   }, [

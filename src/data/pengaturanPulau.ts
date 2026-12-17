@@ -813,3 +813,47 @@ export function computeIslandSpawnLayout(
 
   return { chests, mobs };
 }
+
+/**
+ * Menempatkan sponsor (warung / baliho) di daratan aman. Titik pilihan admin dipakai
+ * bila aman; kalau tidak, dipilih titik kisi aman terdekat yang tidak menabrak
+ * bangunan, peti, atau sponsor lain.
+ */
+export function resolveSponsorPlacements(
+  arcId: ArcId,
+  preferred: ReadonlyArray<{ x: number; z: number }>,
+  avoid: ReadonlyArray<{ x: number; z: number; radius?: number }>
+): Array<{ x: number; z: number } | null> {
+  // Titik tanpa radius (peti) butuh jarak 4.2; collider berradius butuh radius + tapak sponsor (~4.6)
+  const SPONSOR_CLEAR = 4.2;
+  const SPONSOR_FOOTPRINT = 4.6;
+  const taken: Array<{ x: number; z: number }> = [];
+  const isFree = (x: number, z: number): boolean => {
+    if (!isPointInsideSafeIsland(x, z, arcId, 5.0)) return false;
+    if (!isPointClearOfKeepouts(x, z, 2.2)) return false;
+    for (const a of avoid) {
+      const clear = a.radius !== undefined ? a.radius + SPONSOR_FOOTPRINT : SPONSOR_CLEAR;
+      if ((x - a.x) ** 2 + (z - a.z) ** 2 < clear * clear) return false;
+    }
+    for (const t of taken) {
+      if ((x - t.x) ** 2 + (z - t.z) ** 2 < 8 * 8) return false;
+    }
+    return true;
+  };
+  const candidates = getSafeGridCandidates(arcId);
+  return preferred.map((p) => {
+    let pick: { x: number; z: number } | null = isFree(p.x, p.z) ? { x: p.x, z: p.z } : null;
+    if (!pick) {
+      let best = Number.POSITIVE_INFINITY;
+      for (const [cx, cz] of candidates) {
+        const d = (cx - p.x) ** 2 + (cz - p.z) ** 2;
+        if (d < best && isFree(cx, cz)) {
+          best = d;
+          pick = { x: cx, z: cz };
+        }
+      }
+    }
+    if (pick) taken.push(pick);
+    return pick;
+  });
+}

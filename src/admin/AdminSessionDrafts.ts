@@ -32,7 +32,7 @@ const KEY_ISLAND_DRAFTS = 'odyssey_admin_island_draft_v1';
 const KEY_BUAT_SOAL_JSON = 'odyssey_admin_buat_soal_json_v1';
 const KEY_NASKAH_DRAFTS = 'odyssey_admin_naskah_draft_v1';
 
-const VALID_TABS: AdminDashboardTab[] = ['uji', 'pulau', 'buat', 'suara', 'bank_soal', 'perlu_dicek'];
+const VALID_TABS: AdminDashboardTab[] = ['uji', 'pulau', 'buat', 'sponsor', 'suara', 'bank_soal', 'perlu_dicek'];
 const VALID_BANK_SUBS: BankSoalSubTab[] = ['soal', 'buat', 'peta'];
 const VALID_BUAT_SUBS: BuatSoalSubTab[] = ['matematika', 'ai', 'draf'];
 const VALID_VOICE_SUBS: StudioTab[] = ['kalimat', 'pemeran', 'sementara'];
