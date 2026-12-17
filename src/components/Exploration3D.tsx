@@ -3786,6 +3786,34 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     setJoystickKnob({ x: 0, y: 0, active: false });
   }, []);
 
+  // Pengaman stik analog: kalau "lepas jari" tidak pernah sampai ke stik (stik hilang karena dialog/tempur,
+  // tab pindah, pointer capture lepas), vektor gerak di-nol-kan supaya karakter tidak jalan sendiri.
+  useEffect(() => {
+    const onGlobalRelease = (e: PointerEvent) => {
+      if (joystickPointerIdRef.current === e.pointerId) resetJoystick();
+    };
+    const onBlur = () => resetJoystick();
+    const onVisibility = () => {
+      if (document.hidden) resetJoystick();
+    };
+    window.addEventListener('pointerup', onGlobalRelease, true);
+    window.addEventListener('pointercancel', onGlobalRelease, true);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pointerup', onGlobalRelease, true);
+      window.removeEventListener('pointercancel', onGlobalRelease, true);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibility);
+      resetJoystick();
+    };
+  }, [resetJoystick]);
+
+  // Stik tidak dirender selama tempur/dialog/sanggar: pastikan tidak ada sisa input gerak.
+  useEffect(() => {
+    if (skirmish || activeConversation || liveCultureOpen) resetJoystick();
+  }, [skirmish, activeConversation, liveCultureOpen, resetJoystick]);
+
   const triggerJump = useCallback(() => {
     jumpRequestRef.current = true;
   }, []);
@@ -4502,6 +4530,10 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
                 resetJoystick();
               }}
               onPointerCancel={(e) => {
+                if (joystickPointerIdRef.current !== e.pointerId) return;
+                resetJoystick();
+              }}
+              onLostPointerCapture={(e) => {
                 if (joystickPointerIdRef.current !== e.pointerId) return;
                 resetJoystick();
               }}
