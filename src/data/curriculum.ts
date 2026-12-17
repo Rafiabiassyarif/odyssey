@@ -2409,6 +2409,22 @@ export function buildBattleQuestions(
     const fallbackBuiltin = QUESTION_BANK[subject] ?? QUESTION_BANK.matematika;
     ({ exactGrade, lowerSameTier } = getEligibleQuestionsForGrade(fallbackBuiltin, grade));
   }
+  // Mapel ini belum punya soal sama sekali untuk jenjang ini (mis. Pancasila SMP saat bank soal
+  // server gagal dimuat): pinjam soal mapel lain yang sejenjang agar deck pertarungan tidak kosong.
+  if (exactGrade.length === 0 && lowerSameTier.length === 0) {
+    const borrowOrder: SubjectId[] = ['ips', 'ipas', 'bahasa_indonesia', 'matematika'];
+    const candidates = [
+      ...borrowOrder.filter((id) => id !== subject && QUESTION_BANK[id]),
+      ...(Object.keys(QUESTION_BANK) as SubjectId[]).filter((id) => id !== subject && !borrowOrder.includes(id)),
+    ];
+    for (const alt of candidates) {
+      const pool = getEligibleQuestionsForGrade(getMergedQuestionsForSubject(alt), grade);
+      if (pool.exactGrade.length > 0 || pool.lowerSameTier.length > 0) {
+        ({ exactGrade, lowerSameTier } = pool);
+        break;
+      }
+    }
+  }
   const historyKey = `${grade}:${subject}`;
   const prevSeen = recentlySeenByKey.get(historyKey) ?? [];
   const externalExcluded = new Set<string>(options?.excludeIds ?? []);

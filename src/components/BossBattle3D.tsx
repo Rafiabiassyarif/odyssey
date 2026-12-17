@@ -59,6 +59,8 @@ import {
   inferGenderFromName,
   matchSpokenChoiceIndex,
   voiceEngine,
+  type VoiceEmotionTone,
+  type VoiceSpeakerRole,
 } from '../utils/voice';
 import { resolvePlayerAudioId } from '../data/pemeranSuara';
 import { DevVoiceSourceBadge } from './DevVoiceSourceBadge';
@@ -111,6 +113,13 @@ const _camPosTarget = new THREE.Vector3();
 const _camLookTarget = new THREE.Vector3();
 const _camLookCurrent = new THREE.Vector3();
 const _tmpVec = new THREE.Vector3();
+
+const NARRATOR_VOICE = {
+  speakerId: 'Tambo Nusantara',
+  role: 'narrator' as VoiceSpeakerRole,
+  gender: 'female' as const,
+  emotion: 'neutral' as VoiceEmotionTone,
+};
 
 export const BossBattle3D: React.FC<BossBattle3DProps> = ({
   profile,
@@ -312,6 +321,13 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
   const [turnHeadlineAudioId, setTurnHeadlineAudioId] = useState<string>(
     `stage${String(level.level).padStart(2, '0')}/s${String(level.level).padStart(2, '0')}_boss_mulai`
   );
+  // Siapa yang mengucapkan headline saat tombol "Suara" ditekan (bos, sahabat, atau narator).
+  const [headlineVoice, setHeadlineVoice] = useState<{
+    speakerId: string;
+    role: VoiceSpeakerRole;
+    gender: 'male' | 'female';
+    emotion: VoiceEmotionTone;
+  } | null>(null);
   const [turnDetail, setTurnDetail] = useState<string>('');
   const [lastWasCorrect, setLastWasCorrect] = useState<boolean>(true);
   const [hoverFeed, setHoverFeed] = useState<{
@@ -371,6 +387,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
       const stTag = String(level.level).padStart(2, '0');
       const murkaId = `stage${stTag}/s${stTag}_boss_murka`;
       setTurnHeadlineAudioId(murkaId);
+      setHeadlineVoice(null);
       voiceEngine.speak(
         `Tidak mungkin! ${level.bossName} tidak akan kalah begitu saja! Rasakan kekuatan penuhku!`,
         {
@@ -827,6 +844,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     }, 1250);
   }, [later]);
 
+  const explorationCoinsPaidRef = useRef(false);
   const finalizeBattle = useCallback(
     (
       won: boolean,
@@ -847,9 +865,12 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
       const expMult = expBoostActive ? 2 : 1;
       const baseXp = won ? level.rewardXp + stars * 35 : Math.round(level.rewardXp * 0.25);
       const xpEarned = baseXp * expMult;
+      // Koin bonus eksplorasi hanya dibayar sekali per masuk arena (bukan tiap "Coba Lagi").
+      const fieldCoins = explorationCoinsPaidRef.current ? 0 : explorationBonus.bonusCoins;
+      explorationCoinsPaidRef.current = true;
       const coinsEarned = won
-        ? level.rewardCoins + explorationBonus.bonusCoins + stars * 15
-        : Math.round(explorationBonus.bonusCoins * 0.5) + 10;
+        ? level.rewardCoins + fieldCoins + stars * 15
+        : Math.round(fieldCoins * 0.5) + 10;
       const scoreEarned = won ? finalScore + level.level * 120 + stars * 150 : Math.round(finalScore * 0.4);
 
       const payload: BattleResultPayload = {
@@ -877,6 +898,38 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
           `BOS ${level.bossName.toUpperCase()} DIKALAHKAN`,
           `+${xpEarned} EXP · +${coinsEarned} KOIN · ${stars}★`
         );
+        // Bos mengucapkan kalimat kalahnya, lalu narator membacakan epilog kemenangan.
+        const stTagWin = String(level.level).padStart(2, '0');
+        const epilogue = getStageStory(level.level).victoryEpilogue;
+        window.setTimeout(() => {
+          voiceEngine.speakSequence([
+            {
+              text: level.bossQuoteDefeat,
+              options: {
+                speakerId: level.bossName,
+                role: 'boss',
+                gender: inferGenderFromName(level.bossName),
+                emotion: 'sad',
+                audioId: `stage${stTagWin}/s${stTagWin}_boss_kalah`,
+                stageLevel: level.level,
+              },
+            },
+            ...(epilogue
+              ? [
+                  {
+                    text: epilogue,
+                    options: {
+                      speakerId: 'Tambo Nusantara',
+                      role: 'narrator' as const,
+                      gender: 'female' as const,
+                      emotion: 'warm' as const,
+                      stageLevel: level.level,
+                    },
+                  },
+                ]
+              : []),
+          ]);
+        }, 900);
       } else {
         soundFx.defeat();
       }
@@ -985,6 +1038,8 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
         }
         animTimerRef.current = 0;
 
+        setHeadlineVoice(NARRATOR_VOICE);
+        setTurnHeadlineAudioId('');
         setTurnHeadline(
           `${activeSkill.name} mengenai ${level.bossName} sebesar ${finalDamage} DMG!${
             activeSkill.healHp > 0 ? ` (+${activeSkill.healHp} HP)` : ''
@@ -1028,6 +1083,8 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
         animTimerRef.current = 0;
         showImpactText(bossDamage === 0 ? 'KEBAL (0 HP)' : `-${bossDamage} HP`, 'hurt');
 
+        setHeadlineVoice(NARRATOR_VOICE);
+        setTurnHeadlineAudioId('');
         setTurnHeadline(
           optionIndex === null
             ? `Waktu habis! ${level.bossName} menyerang balik (-${bossDamage} HP).`
@@ -1125,6 +1182,8 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     vfx3dRef.current?.emit('item_hp', HERO_HOME.x, 0, HERO_HOME.z);
     triggerScreenVfx('item_hp');
     showImpactText('+55 HP!', 'heal');
+    setHeadlineVoice(NARRATOR_VOICE);
+    setTurnHeadlineAudioId('');
     setTurnHeadline('Ramuan HP Segar digunakan! Energimu pulih +55 HP.');
   };
 
@@ -1138,6 +1197,8 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     vfx3dRef.current?.emit('item_sp', HERO_HOME.x, 0, HERO_HOME.z);
     triggerScreenVfx('item_sp');
     showImpactText('+45 SP!', 'sp');
+    setHeadlineVoice(NARRATOR_VOICE);
+    setTurnHeadlineAudioId('');
     setTurnHeadline('Eliksir SP Fokus diminum! Energi Jurus bertambah +45 SP.');
   };
 
@@ -1150,6 +1211,8 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     vfx3dRef.current?.emit('item_gold', HERO_HOME.x, 0, HERO_HOME.z);
     triggerScreenVfx('item_gold');
     showImpactText('2× EXP AKTIF!', 'crit');
+    setHeadlineVoice(NARRATOR_VOICE);
+    setTurnHeadlineAudioId('');
     setTurnHeadline('Jimat EXP 2× aktif! Perolehan EXP dari pertempuran ini digandakan!');
   };
 
@@ -1199,13 +1262,17 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
         showImpactText('+25 HP · +20 SP!', 'heal');
       }
 
-      setTurnHeadline(stance.enemyReactionLine);
-      if (stance.enemyReactionAudioId) {
-        setTurnHeadlineAudioId(stance.enemyReactionAudioId);
-      }
       const replySpeaker = stanceId === 'sahabat' ? companion.meta.name : level.bossName;
       const replyRole = stanceId === 'sahabat' ? 'friend' : 'boss';
       const replyGender = stanceId === 'sahabat' ? companionGender : bossGender;
+      setTurnHeadline(stance.enemyReactionLine);
+      setTurnHeadlineAudioId(stance.enemyReactionAudioId ?? '');
+      setHeadlineVoice({
+        speakerId: replySpeaker,
+        role: replyRole,
+        gender: replyGender,
+        emotion: stance.enemyVoiceEmotion,
+      });
       const heroAudioId = stance.heroAudioId
         ? resolvePlayerAudioId(stance.heroAudioId, profile.customization.bodyStyle)
         : undefined;
@@ -1307,6 +1374,8 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     setQIndex(0);
     animStateRef.current = 'idle';
     setTurnHeadline(level.bossQuoteStart);
+    setTurnHeadlineAudioId(`stage${String(level.level).padStart(2, '0')}/s${String(level.level).padStart(2, '0')}_boss_mulai`);
+    setHeadlineVoice(null);
     setTurnDetail('');
     setPhase('SELECT_ACTION');
   };
@@ -1543,15 +1612,15 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
                   type="button"
                   onClick={() =>
                     voiceEngine.speak(turnHeadline, {
-                      speakerId: level.bossName,
-                      role: 'boss',
-                      gender: bossGender,
-                      emotion: 'angry',
-                      audioId: turnHeadlineAudioId,
+                      speakerId: headlineVoice?.speakerId ?? level.bossName,
+                      role: headlineVoice?.role ?? 'boss',
+                      gender: headlineVoice?.gender ?? bossGender,
+                      emotion: headlineVoice?.emotion ?? 'angry',
+                      audioId: turnHeadlineAudioId || undefined,
                       stageLevel: level.level,
                     })
                   }
-                  title="Dengar ulang ucapan Bos"
+                  title="Dengar ulang kalimat ini"
                   className="jrpg-btn-steel inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-3 py-2 font-mono text-sm font-bold"
                 >
                   <Volume2 className="h-4 w-4" />

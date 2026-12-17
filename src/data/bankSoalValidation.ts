@@ -111,6 +111,16 @@ export const VALID_SUBJECT_IDS: SubjectId[] = [
 const HTML_TAG_OR_SCRIPT_RE =
   /<\/?[a-z][a-z0-9]*(?:\s[^>]*)?>|<!--|-->|javascript\s*:/i;
 
+/**
+ * Angka ketat: hanya number asli atau string angka. null, "", true/false TIDAK dianggap 0/1,
+ * supaya soal tanpa kunci jawaban tidak diam-diam berkunci opsi A.
+ */
+function strictNumber(raw: unknown): number {
+  if (typeof raw === 'number') return raw;
+  if (typeof raw === 'string' && /^\s*-?\d+\s*$/.test(raw)) return Number(raw);
+  return Number.NaN;
+}
+
 export function containsHtmlMarkup(text: string): boolean {
   return HTML_TAG_OR_SCRIPT_RE.test(text);
 }
@@ -135,7 +145,7 @@ export function validateBankSoalInput(
   const obj = raw as Record<string, unknown>;
 
   // 1. Kelas (4-9)
-  const kelasNum = Number(obj.kelas);
+  const kelasNum = strictNumber(obj.kelas);
   if (!Number.isInteger(kelasNum) || !VALID_GRADES.includes(kelasNum as GradeLevel)) {
     return { ok: false, error: 'Kelas harus berupa angka bulat antara 4 sampai 9.' };
   }
@@ -155,7 +165,7 @@ export function validateBankSoalInput(
   }
 
   // 3. Tingkat (1-4)
-  const tingkatNum = Number(obj.tingkat);
+  const tingkatNum = strictNumber(obj.tingkat);
   if (!Number.isInteger(tingkatNum) || tingkatNum < 1 || tingkatNum > 4) {
     return { ok: false, error: 'Tingkat kesulitan harus bernilai 1, 2, 3, atau 4.' };
   }
@@ -215,7 +225,7 @@ export function validateBankSoalInput(
   }
 
   // 8. Indeks jawaban benar (0-3)
-  const idxNum = Number(obj.indeksBenar);
+  const idxNum = strictNumber(obj.indeksBenar);
   if (!Number.isInteger(idxNum) || idxNum < 0 || idxNum > 3) {
     return { ok: false, error: 'Indeks jawaban benar harus bernilai 0, 1, 2, atau 3.' };
   }

@@ -938,7 +938,8 @@ export const CulturalPavilionModal: React.FC<CulturalPavilionModalProps> = ({
               type="button"
               onClick={() => {
                 const next = !voiceOn;
-                voiceEngine.enabled = next;
+                // Toggle ini hanya untuk modal ini; jangan matikan voiceEngine global (bisa membisukan seluruh game).
+                voiceEngine.stopSpeaking();
                 setVoiceOn(next);
                 if (!next) voiceEngine.stopSpeaking();
               }}

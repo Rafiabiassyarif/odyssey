@@ -36,12 +36,30 @@ export function createEmptyLearningProgress(): LearningProgressData {
   };
 }
 
+/**
+ * Batas atas nomor stage untuk validasi/sanitasi data simpanan. Sengaja longgar (min. 500,
+ * sama dengan normalizeSavedProfile) supaya progres stage tambahan (21+) tidak terhapus
+ * ketika konten tambahan gagal dimuat dan getTotalStages() sementara kembali ke 20.
+ */
+function stageUpperBound(): number {
+  return Math.max(getTotalStages(), 500);
+}
+
+function sanitizeCountMap<T extends object>(raw: unknown, defaults: T): T {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...defaults };
+  const out = { ...defaults } as Record<string, number>;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isInteger(v) && v >= 0) out[k] = Math.min(v, 9999);
+  }
+  return out as T;
+}
+
 export function getNormalizedLearningProgress(profile: PlayerProfile): LearningProgressData {
   const lp = profile.learningProgress;
   const completedStages = Object.entries(profile.completedLevels ?? {})
     .filter(([, p]) => p?.completed)
     .map(([k]) => Number(k))
-    .filter((n) => Number.isInteger(n) && n >= 1 && n <= getTotalStages());
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= stageUpperBound());
 
   const culturalSet = new Set<number>([
     ...(lp?.culturalActivityStages ?? []),
@@ -536,9 +554,9 @@ export function validateProgressBackupJson(rawText: string): ImportValidationRes
     typeof p.highestLevelUnlocked !== 'number' ||
     !Number.isInteger(p.highestLevelUnlocked) ||
     p.highestLevelUnlocked < 1 ||
-    p.highestLevelUnlocked > getTotalStages()
+    p.highestLevelUnlocked > stageUpperBound()
   ) {
-    return { ok: false, error: 'Stage terbuka tertinggi harus bernilai antara 1 sampai 20.' };
+    return { ok: false, error: 'Stage terbuka tertinggi pada file tidak valid.' };
   }
 
   if (!p.customization || typeof p.customization !== 'object' || Array.isArray(p.customization)) {
@@ -554,7 +572,7 @@ export function validateProgressBackupJson(rawText: string): ImportValidationRes
   }
   for (const [lvlKey, lvlVal] of Object.entries(p.completedLevels as Record<string, unknown>)) {
     const lvlNum = Number(lvlKey);
-    if (!Number.isInteger(lvlNum) || lvlNum < 1 || lvlNum > getTotalStages()) {
+    if (!Number.isInteger(lvlNum) || lvlNum < 1 || lvlNum > stageUpperBound()) {
       return { ok: false, error: 'Nomor stage pada daftar progres tidak valid.' };
     }
     if (!lvlVal || typeof lvlVal !== 'object' || Array.isArray(lvlVal)) {
@@ -603,16 +621,10 @@ export function validateProgressBackupJson(rawText: string): ImportValidationRes
       ...(cust as unknown as PlayerProfile['customization']),
       bodyStyle: cust.bodyStyle as BodyStyle,
     },
-    inventory:
-      p.inventory && typeof p.inventory === 'object' && !Array.isArray(p.inventory)
-        ? (p.inventory as PlayerProfile['inventory'])
-        : { ...DEFAULT_INVENTORY },
-    upgrades:
-      p.upgrades && typeof p.upgrades === 'object' && !Array.isArray(p.upgrades)
-        ? (p.upgrades as PlayerProfile['upgrades'])
-        : { ...DEFAULT_UPGRADES },
+    inventory: sanitizeCountMap(p.inventory, DEFAULT_INVENTORY),
+    upgrades: sanitizeCountMap(p.upgrades, DEFAULT_UPGRADES),
     discoveredCultures: Array.isArray(p.discoveredCultures)
-      ? p.discoveredCultures.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= getTotalStages())
+      ? p.discoveredCultures.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= stageUpperBound())
       : [],
     wardrobeAttires: Array.isArray(p.wardrobeAttires)
       ? p.wardrobeAttires.filter((a): a is NonNullable<PlayerProfile['wardrobeAttires']>[number] => typeof a === 'string')
@@ -655,17 +667,17 @@ export function validateProgressBackupJson(rawText: string): ImportValidationRes
 
 export function sanitizeLearningProgress(raw: Record<string, unknown>): LearningProgressData {
   const culturalActivityStages = Array.isArray(raw.culturalActivityStages)
-    ? raw.culturalActivityStages.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= getTotalStages())
+    ? raw.culturalActivityStages.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= stageUpperBound())
     : [];
   const visitedStages = Array.isArray(raw.visitedStages)
-    ? raw.visitedStages.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= getTotalStages())
+    ? raw.visitedStages.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= stageUpperBound())
     : [];
 
   const spokenGreetings: Record<number, SpokenGreetingEntry> = {};
   if (raw.spokenGreetings && typeof raw.spokenGreetings === 'object' && !Array.isArray(raw.spokenGreetings)) {
     for (const [k, v] of Object.entries(raw.spokenGreetings as Record<string, unknown>)) {
       const lvl = Number(k);
-      if (Number.isInteger(lvl) && lvl >= 1 && lvl <= getTotalStages() && v && typeof v === 'object' && !Array.isArray(v)) {
+      if (Number.isInteger(lvl) && lvl >= 1 && lvl <= stageUpperBound() && v && typeof v === 'object' && !Array.isArray(v)) {
         const entry = v as Record<string, unknown>;
         if (typeof entry.phrase === 'string' && typeof entry.meaning === 'string') {
           spokenGreetings[lvl] = {
@@ -721,6 +733,7 @@ export function sanitizeLearningProgress(raw: Record<string, unknown>): Learning
         q.options.length === 4 &&
         q.options.every((opt) => typeof opt === 'string') &&
         typeof q.correctIndex === 'number' &&
+        Number.isInteger(q.correctIndex) &&
         q.correctIndex >= 0 &&
         q.correctIndex <= 3 &&
         typeof q.explanation === 'string' &&
@@ -743,7 +756,7 @@ export function sanitizeLearningProgress(raw: Record<string, unknown>): Learning
             isStageExperience: Boolean(q.isStageExperience),
           },
           sourceLevel:
-            typeof entry.sourceLevel === 'number' && entry.sourceLevel >= 1 && entry.sourceLevel <= getTotalStages()
+            typeof entry.sourceLevel === 'number' && entry.sourceLevel >= 1 && entry.sourceLevel <= stageUpperBound()
               ? entry.sourceLevel
               : 1,
           ...(typeof entry.subjectId === 'string' && entry.subjectId

@@ -467,12 +467,16 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
       ctx.setSize(w, h);
     };
     window.addEventListener('resize', onResize);
+    // Kontainer bisa berubah ukuran tanpa event resize jendela (panel/sidebar, rotasi HP).
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => onResize()) : null;
+    resizeObserver?.observe(container);
     tick();
 
     return () => {
       disposed = true;
       unbindQuality();
       window.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
       controls.removeEventListener('start', onControlStart);
       ctx.renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       ctx.renderer.domElement.removeEventListener('pointerup', onPointerUp);

@@ -292,7 +292,8 @@ export const StoryCutsceneModal: React.FC<StoryCutsceneModalProps> = ({
                   onClick={(e) => {
                     e.stopPropagation();
                     const next = !voiceOn;
-                    voiceEngine.enabled = next;
+                    // Toggle ini hanya untuk modal ini; jangan matikan voiceEngine global (bisa membisukan seluruh game).
+                    voiceEngine.stopSpeaking();
                     setVoiceOn(next);
                     if (!next) voiceEngine.stopSpeaking();
                     else

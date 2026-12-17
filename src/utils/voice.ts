@@ -111,6 +111,35 @@ interface LockedCharacterVoice {
   gender: VoiceGender;
   role: VoiceSpeakerRole;
   displayLabel: string;
+  /** Warna suara khas tokoh untuk TTS browser (dari kode suara, usia & kecepatan pemeran). */
+  pitchShift?: number;
+  rateMul?: number;
+}
+
+/** Offset nada per kode suara (M1..M5 / F1..F5) agar tokoh sejenis kelamin tidak terdengar kembar. */
+const VOICE_CODE_PITCH_SHIFT = [-0.09, -0.04, 0.0, 0.05, 0.1];
+
+function computeCharacterTimbre(
+  key: string,
+  pemeran: ReturnType<typeof cariPemeranSuara>
+): { pitchShift: number; rateMul: number } {
+  // Hash kecil dari id tokoh: dua tokoh dengan kode suara sama tetap sedikit berbeda.
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  const jitter = ((h % 5) - 2) * 0.012;
+  if (!pemeran) return { pitchShift: jitter, rateMul: 1 };
+  const codeIdx = Number(String(pemeran.kodeSuara).slice(1)) - 1;
+  let pitchShift = (VOICE_CODE_PITCH_SHIFT[codeIdx] ?? 0) + jitter;
+  let rateMul = Number.isFinite(pemeran.kecepatan) ? pemeran.kecepatan / 1.04 : 1;
+  const usia = (pemeran as { usia?: string }).usia;
+  if (usia === 'anak') {
+    pitchShift += 0.12;
+    rateMul *= 1.03;
+  } else if (usia === 'lansia') {
+    pitchShift -= 0.07;
+    rateMul *= 0.94;
+  }
+  return { pitchShift, rateMul: Math.max(0.88, Math.min(1.12, rateMul)) };
 }
 
 export function formatStageAudioFolder(stageLevel?: number): string {
@@ -616,6 +645,7 @@ class VoiceInteractionEngine {
       gender: resolvedGender,
       role: rawRole,
       displayLabel: computeCharacterVoiceLabel(resolvedGender, rawRole),
+      ...computeCharacterTimbre(canonicalKey ?? `role:${rawRole}`, pemeran),
     };
     this.characterVoiceLock.set(speakerKey, locked);
     return { ...locked, speakerKey };
@@ -848,8 +878,8 @@ class VoiceInteractionEngine {
       if (voice) utterance.voice = voice;
 
       const { pitch, rate } = this.getBrowserVocalParams(locked.role, locked.gender, emotion);
-      utterance.pitch = pitch;
-      utterance.rate = rate;
+      utterance.pitch = Math.max(0.5, Math.min(1.6, pitch + (locked.pitchShift ?? 0)));
+      utterance.rate = Math.max(0.8, Math.min(1.25, rate * (locked.rateMul ?? 1)));
       utterance.volume = Math.max(0, Math.min(1, effVol));
 
       let finished = false;

@@ -485,6 +485,22 @@ function createEmptyBankSoalData(): BankSoalFileData {
   };
 }
 
+/**
+ * File data JSON rusak (gagal di-parse): simpan salinannya sebagai <file>.corrupt-<waktu> dan
+ * catat keras di log, supaya isi lama tidak hilang diam-diam saat penyimpanan berikutnya menimpa file.
+ */
+function quarantineCorruptFile(filePath: string, err: unknown): void {
+  try {
+    if (!fs.existsSync(filePath)) return;
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const target = `${filePath}.corrupt-${stamp}`;
+    fs.copyFileSync(filePath, target);
+    console.error(`[DATA RUSAK] ${filePath} tidak bisa dibaca; salinan disimpan di ${target}.`, err);
+  } catch (copyErr) {
+    console.error(`[DATA RUSAK] ${filePath} tidak bisa dibaca dan gagal disalin.`, err, copyErr);
+  }
+}
+
 function loadBankSoalFromDisk(): BankSoalFileData {
   try {
     if (!fs.existsSync(DATA_BANK_SOAL_FILE)) {
@@ -558,7 +574,8 @@ function loadBankSoalFromDisk(): BankSoalFileData {
       disabledBuiltinIds,
       questions,
     };
-  } catch {
+  } catch (err) {
+    quarantineCorruptFile(DATA_BANK_SOAL_FILE, err);
     return createEmptyBankSoalData();
   }
 }
@@ -645,7 +662,8 @@ function loadKontenTambahanFromDisk(): KontenTambahanData {
       stages: clean.stages,
       characters: clean.characters,
     };
-  } catch {
+  } catch (err) {
+    quarantineCorruptFile(DATA_KONTEN_TAMBAHAN_FILE, err);
     return createEmptyKontenTambahan();
   }
 }
@@ -663,7 +681,8 @@ function loadSponsorFromDisk(): SponsorData {
   try {
     if (!fs.existsSync(DATA_SPONSOR_FILE)) return sanitizeSponsorData(null);
     return sanitizeSponsorData(JSON.parse(fs.readFileSync(DATA_SPONSOR_FILE, 'utf8')));
-  } catch {
+  } catch (err) {
+    quarantineCorruptFile(DATA_SPONSOR_FILE, err);
     return sanitizeSponsorData(null);
   }
 }
@@ -715,7 +734,8 @@ function loadPengaturanPulauFromDisk(): PengaturanPulauFileData {
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
       stages: sanitizePengaturanPulauMap(parsed.stages),
     };
-  } catch {
+  } catch (err) {
+    quarantineCorruptFile(DATA_PENGATURAN_PULAU_FILE, err);
     return createDefaultPengaturanPulauData();
   }
 }

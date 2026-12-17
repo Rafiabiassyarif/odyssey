@@ -386,6 +386,47 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
   const fieldBagRef = useRef(fieldBag);
   fieldBagRef.current = fieldBag;
   const fieldBagStartRef = useRef<PlayerInventory>(fieldBag);
+  // Saat masuk arena bos, sisa tas dibawa lewat explorationBonus; jangan disinkronkan dua kali.
+  const enteringBossBattleRef = useRef(false);
+  const onUpdateProfileRef = useRef(onUpdateProfile);
+  onUpdateProfileRef.current = onUpdateProfile;
+
+  // Timeout yang tertunda dibatalkan saat keluar adegan agar tidak menyentuh rig/VFX yang sudah dibuang.
+  const mountedRef = useRef(true);
+  const pendingTimeoutsRef = useRef<Set<number>>(new Set());
+  const later = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      pendingTimeoutsRef.current.delete(id);
+      if (mountedRef.current) fn();
+    }, ms);
+    pendingTimeoutsRef.current.add(id);
+  }, []);
+  useEffect(() => {
+    mountedRef.current = true;
+    const pending = pendingTimeoutsRef.current;
+    return () => {
+      mountedRef.current = false;
+      pending.forEach((id) => window.clearTimeout(id));
+      pending.clear();
+      // Keluar ke peta tanpa melawan bos: ramuan yang terpakai di lapangan tetap terpotong.
+      if (enteringBossBattleRef.current) return;
+      const bag = fieldBagRef.current;
+      onUpdateProfileRef.current?.((prev) => {
+        const inv = prev.inventory ?? DEFAULT_INVENTORY;
+        const next = { ...inv };
+        let changed = false;
+        (Object.keys(bag) as (keyof PlayerInventory)[]).forEach((k) => {
+          const cur = Number(inv[k]) || 0;
+          const left = Math.max(0, Math.min(cur, Number(bag[k]) || 0));
+          if (left !== cur) {
+            next[k] = left;
+            changed = true;
+          }
+        });
+        return changed ? { ...prev, inventory: next } : prev;
+      });
+    };
+  }, []);
   const [openedChests, setOpenedChests] = useState<number[]>([]);
   const [activatedCheckpoints, setActivatedCheckpoints] = useState<number[]>([]);
   const [npcTalked, setNpcTalked] = useState(false);
@@ -576,11 +617,11 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       const id = Date.now() + Math.floor(Math.random() * 1000);
       setScreenVfx({ id, kind, title, subtitle });
       const duration = kind === 'checkpoint' || kind === 'skirmish_win' ? 1900 : 1050;
-      window.setTimeout(() => {
+      later(() => {
         setScreenVfx((cur) => (cur?.id === id ? null : cur));
       }, duration);
     },
-    []
+    [later]
   );
 
   const triggerScreenVfxRef = useRef(triggerScreenVfx);
@@ -706,6 +747,8 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     liveCultureOpenRef.current = false;
     liveCultureDirectiveRef.current = null;
     liveBottomPanelPxRef.current = 0;
+    jumpVelocityRef.current = 0;
+    keysRef.current = {};
     voiceEngine.stopSpeaking();
     voiceEngine.stopListening();
     // Event ketukan lama jangan terbawa ke sanggar berikutnya.
@@ -836,7 +879,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       // Expressive 3D animations & floating 3D emotion bubbles on BOTH characters
       actionAnimRef.current = { mode: choice.heroAnim, timer: 2.6 };
       setHeroEmotionPose(choice.heroPose);
-      window.setTimeout(() => setHeroEmotionPose('idle'), 3200);
+      later(() => setHeroEmotionPose('idle'), 3200);
 
       heroBubbleRef.current?.show(
         choice.partnerEmotion === 'warm' ? 'warm' : 'excited',
@@ -1040,6 +1083,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     if (triggeredBossRef.current) return;
     triggeredBossRef.current = true;
     soundFx.attackHit();
+    enteringBossBattleRef.current = true;
     onEnterBossBattle(computeTotals());
   }, [computeTotals, level.bossName, onEnterBossBattle, stageCulture.locationTitle]);
 
@@ -1145,7 +1189,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       voiceEngine.prefetch(stance.enemyReactionLine, {
         speakerId: cur.template.name,
         role: 'enemy',
-        gender: 'male',
+        gender: getHantuSuara(cur.template.name)?.gender ?? 'male',
         emotion: stance.enemyVoiceEmotion,
         audioId: stance.enemyReactionAudioId,
         stageLevel: level.level,
@@ -1164,7 +1208,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
             voiceEngine.speak(stance.enemyReactionLine, {
               speakerId: cur.template.name,
               role: 'enemy',
-              gender: 'male',
+              gender: getHantuSuara(cur.template.name)?.gender ?? 'male',
               emotion: stance.enemyVoiceEmotion,
               audioId: stance.enemyReactionAudioId,
               stageLevel: level.level,
@@ -1257,7 +1301,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
         skirmishRef.current = hitSnapshot;
         setSkirmish(hitSnapshot);
 
-        window.setTimeout(() => {
+        later(() => {
           if (skirmishRef.current?.mobId !== skirmish.mobId) return;
           const mods = computeDifficultyModifiers(difficultyProgressRef.current.tahap, stageConfig);
           const nextQ = pickDynamicSkirmishQuestion(mods.questionDifficulty);
@@ -1306,7 +1350,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       skirmishRef.current = winSnapshot;
       setSkirmish(winSnapshot);
 
-      window.setTimeout(() => {
+      later(() => {
         if (mob) {
           const mp = mob.rig.group.position;
           vfx3dRef.current?.emit('skirmish_win', mp.x, 0, mp.z);
@@ -1316,7 +1360,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
         enemyBubbleRef.current?.hide();
         soundFx.skirmishWin();
         actionAnimRef.current = { mode: 'celebrate', timer: 1.5 };
-        window.setTimeout(() => setHeroEmotionPose('idle'), 1600);
+        later(() => setHeroEmotionPose('idle'), 1600);
         const totalCoinsEarned = skirmish.rewardCoins + bonusCoinsFromBrave;
         const totalAtkEarned = skirmish.template.atkBuff + bonusAtkFromBrave;
         const { next: nextProg, steppedUp } = advanceDifficultyOnMobDefeat(
@@ -1375,7 +1419,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
       voiceEngine.speak('Heh, jawabanmu meleset! Rasakan seranganku!', {
         speakerId: skirmish.template.name,
         role: 'enemy',
-        gender: 'male',
+        gender: getHantuSuara(skirmish.template.name)?.gender ?? 'male',
         emotion: 'angry',
         audioId: 'umum/musuh_salah',
         stageLevel: level.level,
@@ -2186,6 +2230,8 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       worldAudio.unlock();
       if (storyPausedRef.current) return;
+      // Tur budaya memakai Spasi untuk "Lanjut": jangan sampai karakter ikut melompat.
+      if (liveCultureOpenRef.current && e.code === 'Space') return;
       // Slider/kolom isian (mis. pengaturan suara) pakai panah sendiri; jangan gerakkan karakter.
       const keyTarget = e.target as HTMLElement | null;
       if (keyTarget && keyTarget.closest('input, textarea, select, [role="dialog"]')) return;
@@ -3073,6 +3119,14 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
           triggerScreenVfxRef.current('item_sp', 'PRASASTI KUNO DITEMUKAN', '+20 Koin · Catatan Jurnal');
           setDialogTitle(stageStory.tabletTitle);
           setDialogBody(stageStory.tabletInscription);
+          // Narator membacakan isi prasasti (sebelumnya hanya teks tanpa suara).
+          voiceEngine.speak(`${stageStory.tabletTitle}. ${stageStory.tabletInscription}`, {
+            speakerId: 'Tambo Nusantara',
+            role: 'narrator',
+            gender: 'female',
+            emotion: 'warm',
+            stageLevel: level.level,
+          });
         }
 
         if (bossGateCooldownRef.current > 0) {

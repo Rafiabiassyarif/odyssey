@@ -14,6 +14,32 @@ import {
   type GraphicsQuality,
 } from '../utils/graphicsSettings';
 
+/**
+ * Lepas semua geometry, material, dan SEMUA tekstur (map, normalMap, emissiveMap, alphaMap, dst.)
+ * dari mesh, sprite, garis, dan titik. Sebelumnya hanya mesh + map/roughness/bump, sehingga
+ * tekstur kanvas (label, papan sponsor) dan sprite bocor di memori GPU antar stage.
+ */
+function disposeSceneResources(scene: THREE.Object3D): void {
+  scene.traverse((obj) => {
+    const holder = obj as THREE.Object3D & {
+      geometry?: THREE.BufferGeometry;
+      material?: THREE.Material | THREE.Material[];
+    };
+    holder.geometry?.dispose?.();
+    const raw = holder.material;
+    if (!raw) return;
+    const mats = Array.isArray(raw) ? raw : [raw];
+    for (const m of mats) {
+      if (!m) continue;
+      for (const value of Object.values(m as unknown as Record<string, unknown>)) {
+        if (value && (value as THREE.Texture).isTexture) (value as THREE.Texture).dispose();
+      }
+      m.dispose();
+    }
+  });
+}
+
+
 let cachedSoftwareGl: boolean | null = null;
 let cachedWebGpuSupported: boolean | null = null;
 
@@ -184,21 +210,7 @@ export function createStudioContext(
         disposed = true;
         ready = false;
         unsubQuality();
-        scene.traverse((obj) => {
-          if ((obj as THREE.Mesh).isMesh) {
-            const mesh = obj as THREE.Mesh;
-            mesh.geometry?.dispose();
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            mats.forEach((m) => {
-              if (!m) return;
-              const std = m as THREE.MeshStandardMaterial;
-              std.map?.dispose();
-              std.roughnessMap?.dispose();
-              std.bumpMap?.dispose();
-              m.dispose();
-            });
-          }
-        });
+        disposeSceneResources(scene);
         envTex?.dispose();
         webgpuRenderer.dispose();
         if (webgpuRenderer.domElement.parentNode === container) {
@@ -315,21 +327,7 @@ export function createStudioContext(
     unsubQuality();
     renderer.domElement.removeEventListener('webglcontextlost', handleContextLost, false);
     renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored, false);
-    scene.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const mesh = obj as THREE.Mesh;
-        mesh.geometry?.dispose();
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        mats.forEach((m) => {
-          if (!m) return;
-          const std = m as THREE.MeshStandardMaterial;
-          std.map?.dispose();
-          std.roughnessMap?.dispose();
-          std.bumpMap?.dispose();
-          m.dispose();
-        });
-      }
-    });
+    disposeSceneResources(scene);
     envTexture.dispose();
     renderer.dispose();
     // Lepas konteks WebGL segera; HP membatasi jumlah konteks aktif (layar hitam setelah beberapa stage).

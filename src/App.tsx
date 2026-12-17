@@ -727,23 +727,28 @@ export default function App() {
   };
 
   const handleImportBackup = useCallback(
-    (backup: ProgressBackupFile) => {
-      if (inAdminMode) return;
+    (backup: ProgressBackupFile): boolean => {
+      if (inAdminMode) return false;
       const normalizedProfile = normalizeSavedProfile(backup.profile);
-      if (!normalizedProfile) return;
+      if (!normalizedProfile) return false;
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedProfile));
+        // Data yang tidak ada di file cadangan dihapus, supaya progres siswa sebelumnya tidak ikut terbawa.
         if (backup.seenStories) {
           window.localStorage.setItem(
             SEEN_STORIES_STORAGE_KEY,
             JSON.stringify(backup.seenStories)
           );
+        } else {
+          window.localStorage.removeItem(SEEN_STORIES_STORAGE_KEY);
         }
         if (backup.liveCultureProgress) {
           window.localStorage.setItem(
             LIVE_CULTURE_STORAGE_KEY,
             JSON.stringify(backup.liveCultureProgress)
           );
+        } else {
+          window.localStorage.removeItem(LIVE_CULTURE_STORAGE_KEY);
         }
       } catch {
         // Ignore storage write errors
@@ -755,6 +760,7 @@ export default function App() {
         setScreen('WORLD_MAP');
       }
       setSaveLoadOpen(false);
+      return true;
     },
     [inAdminMode, screen, syncLeaderboard]
   );
@@ -861,14 +867,18 @@ export default function App() {
         const nextUnlocked = keepAllUnlocked
           ? getTotalStages()
           : result.won
-            ? Math.min(getTotalStages(), Math.max(prev.highestLevelUnlocked, result.levelNumber + 1))
+            ? Math.max(prev.highestLevelUnlocked, Math.min(getTotalStages(), result.levelNumber + 1))
             : prev.highestLevelUnlocked;
 
         return {
           ...prev,
           coins: prev.coins + result.coinsEarned,
           xp: prev.xp + result.xpEarned,
-          totalScore: prev.totalScore + result.scoreEarned,
+          // Skor peringkat hanya naik saat rekor terbaik stage naik, supaya mengulang
+          // stage (atau kalah berulang) tidak bisa dipakai menimbun skor.
+          totalScore:
+            prev.totalScore +
+            Math.max(0, (updatedLevelProg.bestScore ?? 0) - (prevLevelProg?.bestScore ?? 0)),
           totalCorrect: prev.totalCorrect + result.correctCount,
           totalAnswered: prev.totalAnswered + result.answeredCount,
           highestLevelUnlocked: nextUnlocked,

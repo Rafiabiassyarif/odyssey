@@ -11,7 +11,7 @@ import { getTotalStages } from '../data/stageContent';
 
 interface SaveLoadProgressModalProps {
   profile: PlayerProfile | null;
-  onImportBackup: (backup: ProgressBackupFile) => void;
+  onImportBackup: (backup: ProgressBackupFile) => boolean;
   onClose: () => void;
 }
 
@@ -53,7 +53,8 @@ export const SaveLoadProgressModal: React.FC<SaveLoadProgressModalProps> = ({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // Beri waktu browser (Safari/Firefox lama) memulai unduhan sebelum URL dicabut.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 
     setStatusMessage({
       kind: 'success',
@@ -87,8 +88,20 @@ export const SaveLoadProgressModal: React.FC<SaveLoadProgressModalProps> = ({
         return;
       }
 
+      const p = validation.data.profile;
+      if (
+        !window.confirm(
+          `Muat progres ${p.name} (${p.tier} Kelas ${p.grade})? Progres yang sedang dimainkan di perangkat ini akan diganti.`
+        )
+      ) {
+        return;
+      }
+      if (!onImportBackup(validation.data)) {
+        soundFx.wrongAnswer();
+        setStatusMessage({ kind: 'error', text: 'Progres tidak bisa dimuat (mode admin atau data profil tidak valid).' });
+        return;
+      }
       soundFx.victory();
-      onImportBackup(validation.data);
       setStatusMessage({
         kind: 'success',
         text: `Progres ${validation.data.profile.name} (${validation.data.profile.tier} Kelas ${validation.data.profile.grade}) berhasil dimuat! 🎉`,
