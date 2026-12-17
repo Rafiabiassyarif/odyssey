@@ -6,6 +6,21 @@ import { StudentAvatar } from './StudentAvatar';
 import { soundFx } from '../utils/sound';
 import { getTotalStages } from '../data/stageContent';
 
+// Server hanya mengirim hash id (bukan id asli); hitung hash yang sama untuk menandai "KAMU".
+async function leaderboardPublicKey(id: string): Promise<string | null> {
+  try {
+    if (!globalThis.crypto?.subtle) return null;
+    const data = new TextEncoder().encode(`odyssey-lb:${id}`);
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .slice(0, 24);
+  } catch {
+    return null;
+  }
+}
+
 interface LeaderboardScreenProps {
   profile: PlayerProfile;
   onBack: () => void;
@@ -17,6 +32,17 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ profile, o
   const [subjectFilter, setSubjectFilter] = useState<'ALL' | SubjectId>('ALL');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [myKey, setMyKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void leaderboardPublicKey(profile.id).then((key) => {
+      if (!cancelled) setMyKey(key);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile.id]);
 
   const fetchLeaderboard = useCallback(async () => {
     setLoading(true);
@@ -41,7 +67,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ profile, o
   }, [fetchLeaderboard]);
 
   const topThree = entries.slice(0, 3);
-  const myRankIndex = entries.findIndex((e) => e.id === profile.id);
+  const myRankIndex = myKey ? entries.findIndex((e) => e.id === myKey) : -1;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
@@ -136,7 +162,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ profile, o
             const rankLabelColor =
               rank === 1 ? 'text-amber-300' : rank === 2 ? 'text-slate-200' : 'text-orange-300';
             const subInfo = getSubjectById(entry.subject);
-            const isMe = entry.id === profile.id;
+            const isMe = myKey !== null && entry.id === myKey;
 
             return (
               <div
@@ -222,7 +248,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ profile, o
               </thead>
               <tbody className="divide-y divide-white/8">
                 {entries.map((entry, idx) => {
-                  const isMe = entry.id === profile.id;
+                  const isMe = myKey !== null && entry.id === myKey;
                   const sub = getSubjectById(entry.subject);
                   return (
                     <tr

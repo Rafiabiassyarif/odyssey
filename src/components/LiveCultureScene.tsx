@@ -224,8 +224,13 @@ export const LiveCultureScene: React.FC<LiveCultureSceneProps> = ({
       );
       if (idx >= 0) return idx;
     }
+    // Lanjutkan tur rumah adat dari langkah terakhir yang tersimpan (kalau tur belum tuntas).
+    if (savedInitial && !savedInitial.tourCompleted && savedInitial.lastStepId) {
+      const idx = scene.steps.findIndex((s) => s.id === savedInitial.lastStepId);
+      if (idx > 0) return idx;
+    }
     return 0;
-  }, [initialSection, scene.steps]);
+  }, [initialSection, savedInitial, scene.steps]);
   const stepStripRef = useRef<HTMLDivElement | null>(null);
   const stepItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const bottomDockRef = useRef<HTMLDivElement | null>(null);
@@ -562,6 +567,31 @@ export const LiveCultureScene: React.FC<LiveCultureSceneProps> = ({
     },
     [persistProgress]
   );
+
+  // Tur yang dilanjutkan: tempat yang dilewati di langkah sebelumnya tetap dihitung sudah dikunjungi.
+  useEffect(() => {
+    if (initialSection === 'situs') return;
+    for (const step of scene.steps.slice(0, initialStepIndex)) {
+      const isSitus =
+        step.perhentian === 'situs' || step.titikTujuan === 'situs' || step.pembicaraRole === 'monument_guide';
+      if (isSitus && !visitedPlacesRef.current.situs) {
+        visitedPlacesRef.current.situs = true;
+        onVisitedPlace?.('situs');
+      } else if (
+        !isSitus &&
+        !visitedPlacesRef.current.house &&
+        (step.perhentian === 'tangga' ||
+          step.perhentian === 'kolong' ||
+          step.perhentian === 'ukiran' ||
+          step.titikTujuan === 'salam')
+      ) {
+        visitedPlacesRef.current.house = true;
+        onVisitedPlace?.('house');
+      }
+    }
+    // Hanya saat adegan dibuka.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Track which places (Rumah Adat vs Situs Ikonik) were genuinely visited during this session
   useEffect(() => {

@@ -198,6 +198,8 @@ export interface WrongQuestionEntry {
   id: string;
   question: QuestionItem;
   sourceLevel: number;
+  /** Mapel saat soal salah dijawab; soal mapel lain tidak diulang di pertarungan mapel ini. */
+  subjectId?: SubjectId;
   wrongCount: number;
   correctStreak: number;
   updatedAt: number;

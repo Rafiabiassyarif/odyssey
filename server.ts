@@ -1157,6 +1157,16 @@ const LEADERBOARD_MAX_POSTS_PER_WINDOW = 300;
 const LEADERBOARD_MIN_INTERVAL_PER_ID_MS = 2000;
 const leaderboardPostsByIp = new Map<string, number[]>();
 const leaderboardLastPostById = new Map<string, number>();
+// Kunci publik pengganti id pelajar: id asli tidak pernah dikirim ke klien lain,
+// sehingga entri orang lain tidak bisa ditimpa hanya dengan menyalin id-nya.
+function leaderboardPublicKey(id: string): string {
+  return crypto.createHash('sha256').update(`odyssey-lb:${id}`).digest('hex').slice(0, 24);
+}
+
+// Batas kenaikan skor wajar: satu pertarungan bos paling banyak ~10 ribu poin dan butuh > 1 menit.
+const LEADERBOARD_SCORE_BURST = 20000;
+const LEADERBOARD_SCORE_PER_SECOND = 250;
+
 const RESERVED_LEADERBOARD_ID = /^(admin|test|tes|uji|audit|dev|demo)([_-]|$)/i;
 
 function allowLeaderboardPost(ip: string, id: string, now: number): boolean {
@@ -1369,7 +1379,9 @@ async function startServer() {
     }
 
     items.sort((a, b) => b.score - a.score || b.highestLevel - a.highestLevel || b.accuracy - a.accuracy);
-    res.json({ entries: items.slice(0, 50) });
+    res.json({
+      entries: items.slice(0, 50).map(({ id, ...rest }) => ({ ...rest, id: leaderboardPublicKey(id) })),
+    });
   });
 
   // POST /api/leaderboard (upsert student score & character build)
@@ -1409,7 +1421,17 @@ async function startServer() {
     // Bintang maksimal 3 per stage yang sudah diselesaikan.
     const totalStars = Math.max(0, Math.min(highestLevel * 3, Math.round(Number(body.totalStars) || 0)));
     const accuracy = Math.max(0, Math.min(100, Math.round(Number(body.accuracy) || 0)));
-    const score = Math.max(0, Math.min(999999, Math.round(Number(body.score) || 0)));
+    const requestedScore = Math.max(0, Math.min(999999, Math.round(Number(body.score) || 0)));
+    const previousEntry = leaderboardStore.find((e) => e.id === id);
+    let scoreCap: number;
+    if (previousEntry) {
+      const prevTime = Date.parse(previousEntry.updatedAt);
+      const elapsedSec = Number.isFinite(prevTime) ? Math.max(0, (Date.now() - prevTime) / 1000) : 0;
+      scoreCap = previousEntry.score + LEADERBOARD_SCORE_BURST + Math.round(elapsedSec * LEADERBOARD_SCORE_PER_SECOND);
+    } else {
+      scoreCap = LEADERBOARD_SCORE_BURST * (highestLevel + 1);
+    }
+    const score = Math.min(requestedScore, scoreCap);
 
     if (score === 0 && totalStars === 0) {
       // Profil baru tanpa kemajuan belum dimasukkan ke papan peringkat.
@@ -1460,7 +1482,7 @@ async function startServer() {
     }
     saveEntries(leaderboardStore);
 
-    res.json({ ok: true, entry: nextEntry });
+    res.json({ ok: true, entry: { ...nextEntry, id: leaderboardPublicKey(id) } });
   });
 
   // GET /api/audio-index — Merges DATA_DIR/audio (priority) and built-in audio with mtime versions

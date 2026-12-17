@@ -302,11 +302,19 @@ export function createStudioContext(
     e.preventDefault();
   };
   renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+  // three.js memulihkan state GL sendiri; kita hanya pasang ulang ukuran & kualitas
+  // agar kanvas tidak tertinggal blank/kecil setelah konteks pulih (mis. tab dibuka lagi di HP).
+  const handleContextRestored = () => {
+    if (disposed) return;
+    applyQuality(graphicsSettings.get().quality);
+  };
+  renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored, false);
 
   const dispose = () => {
     disposed = true;
     unsubQuality();
     renderer.domElement.removeEventListener('webglcontextlost', handleContextLost, false);
+    renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored, false);
     scene.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;

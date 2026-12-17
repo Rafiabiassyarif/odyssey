@@ -124,7 +124,7 @@ export const PlayerStatusHUD: React.FC<PlayerStatusHUDProps> = ({
   }
 
   return (
-    <div className="jrpg-frame pointer-events-auto max-h-[calc(100dvh-7.5rem)] w-[min(450px,calc(100vw-1.5rem))] overflow-y-auto px-3.5 py-2.5 text-slate-100 shadow-2xl">
+    <div className="jrpg-frame pointer-events-auto max-h-[calc(100dvh-14rem)] sm:max-h-[calc(100dvh-7.5rem)] w-[min(450px,calc(100vw-1.5rem))] overflow-y-auto px-3.5 py-2.5 text-slate-100 shadow-2xl">
       <div className="flex items-start gap-3">
         {/* Chamfered Student Portrait Bezel + Corner Level Stamp */}
         <div className="relative h-[74px] w-[64px] shrink-0">

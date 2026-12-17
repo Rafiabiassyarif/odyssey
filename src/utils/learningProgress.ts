@@ -181,8 +181,12 @@ export function recordQuestionOutcome(
     lastUpdated: Date.now(),
   };
 
+  // Soal daur ulang memakai id `${id}-r${n}`; simpan dengan id asli agar tidak tercatat ganda.
+  const strippedId = question.id.replace(/-r\d+$/, '');
+  const canonicalId =
+    strippedId !== question.id && getMergedQuestionById(strippedId) ? strippedId : question.id;
   const nextQueue = [...lp.wrongQueue];
-  const existingIdx = nextQueue.findIndex((item) => item.id === question.id);
+  const existingIdx = nextQueue.findIndex((item) => item.id === canonicalId);
 
   if (isCorrect) {
     if (existingIdx >= 0) {
@@ -199,7 +203,7 @@ export function recordQuestionOutcome(
     }
   } else {
     const cleanQuestion: QuestionItem = {
-      id: question.id,
+      id: canonicalId,
       question: question.question,
       options: [...question.options] as [string, string, string, string],
       correctIndex: question.correctIndex,
@@ -216,15 +220,17 @@ export function recordQuestionOutcome(
         ...nextQueue[existingIdx],
         question: cleanQuestion,
         sourceLevel: stageLevel,
+        subjectId: question.isCulturalBonus || question.isStageExperience ? undefined : profile.subject,
         wrongCount: nextQueue[existingIdx].wrongCount + 1,
         correctStreak: 0,
         updatedAt: Date.now(),
       };
     } else {
       nextQueue.push({
-        id: question.id,
+        id: canonicalId,
         question: cleanQuestion,
         sourceLevel: stageLevel,
+        subjectId: question.isCulturalBonus || question.isStageExperience ? undefined : profile.subject,
         wrongCount: 1,
         correctStreak: 0,
         updatedAt: Date.now(),
@@ -257,7 +263,8 @@ export function pickReviewQuestionsForStage(
   limit = 3
 ): Array<{ question: QuestionItem; correctStreak: number }> {
   const queue = (profile.learningProgress?.wrongQueue ?? []).filter(
-    (entry) => !isBuiltinQuestionDisabled(entry.id)
+    (entry) =>
+      !isBuiltinQuestionDisabled(entry.id) && (!entry.subjectId || entry.subjectId === profile.subject)
   );
   if (queue.length === 0) return [];
 
@@ -739,6 +746,9 @@ export function sanitizeLearningProgress(raw: Record<string, unknown>): Learning
             typeof entry.sourceLevel === 'number' && entry.sourceLevel >= 1 && entry.sourceLevel <= getTotalStages()
               ? entry.sourceLevel
               : 1,
+          ...(typeof entry.subjectId === 'string' && entry.subjectId
+            ? { subjectId: entry.subjectId as SubjectId }
+            : {}),
           wrongCount: isFiniteNonNegInt(entry.wrongCount) ? Math.max(1, entry.wrongCount) : 1,
           correctStreak: entry.correctStreak === 1 ? 1 : 0,
           updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : Date.now(),

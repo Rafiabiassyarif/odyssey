@@ -501,13 +501,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
       <div className="absolute right-3 top-3 z-30 flex max-w-[calc(100vw-214px)] flex-wrap items-center justify-end gap-1.5 sm:right-4 sm:top-4 sm:max-w-[calc(100vw-480px)] sm:gap-2">
         <button
           type="button"
-          onMouseEnter={() =>
+          onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
             setHoverFeed({
               label: 'Atlas Budaya Indonesia',
               text: 'Pelajari bahasa daerah, pakaian adat, dan makanan khas dari 6 pulau besar Indonesia (Sabang–Merauke).',
             })
           }
-          onMouseLeave={() => setHoverFeed(null)}
+          onPointerLeave={() => setHoverFeed(null)}
           onClick={() => {
             soundFx.click();
             setCultureAtlasOpen(true);
@@ -521,13 +522,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
 
         <button
           type="button"
-          onMouseEnter={() =>
+          onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
             setHoverFeed({
               label: 'Lihat Peta Indonesia Utuh',
               text: 'Kembalikan sudut pandang kamera untuk melihat seluruh kepulauan Indonesia dari Sabang sampai Merauke.',
             })
           }
-          onMouseLeave={() => setHoverFeed(null)}
+          onPointerLeave={() => setHoverFeed(null)}
           onClick={resetCameraToFullIndonesia}
           aria-label="Lihat Peta Indonesia Utuh"
           className="jrpg-plate inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 border border-sky-400/45 bg-[#200D59]/76 px-3 py-2 font-display text-sm font-bold tracking-wide text-sky-200 transition hover:border-sky-300 hover:text-white whitespace-nowrap"
@@ -539,13 +541,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
         {onOpenStoryCodex && (
           <button
             type="button"
-            onMouseEnter={() =>
+            onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
               setHoverFeed({
                 label: 'Jurnal Cerita Nusantara',
                 text: 'Baca kisah petualangan, prasasti kuno, dan putar ulang dialog pulau yang sudah terbuka.',
               })
             }
-            onMouseLeave={() => setHoverFeed(null)}
+            onPointerLeave={() => setHoverFeed(null)}
             onClick={() => {
               soundFx.click();
               onOpenStoryCodex();
@@ -590,13 +593,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                     <button
                       key={isl.id}
                       type="button"
-                      onMouseEnter={() =>
+                      onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                         setHoverFeed({
                           label: `${isl.name} (${isl.levelRange})`,
                           text: `${isl.tagline} · Suku: ${isl.ethnicGroups.join(', ')}`,
                         })
                       }
-                      onMouseLeave={() => setHoverFeed(null)}
+                      onPointerLeave={() => setHoverFeed(null)}
                       onClick={() => {
                         soundFx.click();
                         setActiveRegionId(isl.id);
@@ -624,7 +628,8 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                     <button
                       key={lvl.level}
                       type="button"
-                      onMouseEnter={() =>
+                      onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                         setHoverFeed({
                           label: `Stage ${String(lvl.level).padStart(2, '0')} · ${lvl.name}`,
                           text: unlocked
@@ -634,7 +639,7 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                             : `Terkunci — selesaikan Stage ${lvl.level - 1} terlebih dahulu.`,
                         })
                       }
-                      onMouseLeave={() => setHoverFeed(null)}
+                      onPointerLeave={() => setHoverFeed(null)}
                       onClick={() => {
                         soundFx.click();
                         setSelectedLevelNum(lvl.level);
@@ -692,13 +697,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
               <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto">
                 <button
                   type="button"
-                  onMouseEnter={() =>
+                  onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                     setHoverFeed({
                       label: `Kenali Budaya ${selectedCulture.tribeName}`,
                       text: `Lihat detail lengkap Bahasa Daerah, Pakaian Adat, dan Makanan Khas ${selectedLevel.name}.`,
                     })
                   }
-                  onMouseLeave={() => setHoverFeed(null)}
+                  onPointerLeave={() => setHoverFeed(null)}
                   onClick={() => {
                     soundFx.click();
                     setCultureAtlasOpen(true);
@@ -713,13 +719,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                   <>
                     <button
                       type="button"
-                      onMouseEnter={() =>
+                      onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                         setHoverFeed({
                           label: `Jelajah ${selectedLevel.name}`,
                           text: 'Kunjungi Anjungan Budaya, buka 4 peti harta, kalahkan musuh liar, dan temui mentor sebelum melawan Bos.',
                         })
                       }
-                      onMouseLeave={() => setHoverFeed(null)}
+                      onPointerLeave={() => setHoverFeed(null)}
                       onClick={() => {
                         soundFx.click();
                         onStartExploration(selectedLevel);
@@ -731,7 +738,8 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                     </button>
                     <button
                       type="button"
-                      onMouseEnter={() =>
+                      onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                         setHoverFeed({
                           label: isBossChallengeUnlocked
                             ? `Lawan ${selectedLevel.bossName}`
@@ -741,7 +749,7 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                             : `Kenali budaya ${selectedLevel.name} dulu lewat Jelajah (selesaikan 1 kegiatan budaya) untuk membuka Lawan Bos.`,
                         })
                       }
-                      onMouseLeave={() => setHoverFeed(null)}
+                      onPointerLeave={() => setHoverFeed(null)}
                       onClick={() => {
                         soundFx.click();
                         if (!isBossChallengeUnlocked) {
@@ -782,13 +790,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                     {onOpenPassport && (
                       <button
                         type="button"
-                        onMouseEnter={() =>
+                        onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                           setHoverFeed({
                             label: 'Paspor Nusantara',
                             text: 'Lihat cap semua Stage, pakaian adat, makanan khas, dan putar ulang sapaan daerah yang sudah dipelajari.',
                           })
                         }
-                        onMouseLeave={() => setHoverFeed(null)}
+                        onPointerLeave={() => setHoverFeed(null)}
                         onClick={() => {
                           soundFx.click();
                           onOpenPassport();
@@ -803,13 +812,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                     {onOpenLearningReport && (
                       <button
                         type="button"
-                        onMouseEnter={() =>
+                        onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                           setHoverFeed({
                             label: 'Laporan Belajar',
                             text: 'Pantau topik yang sudah dikuasai, topik yang perlu dilatih, daerah yang dikunjungi, dan cetak laporan.',
                           })
                         }
-                        onMouseLeave={() => setHoverFeed(null)}
+                        onPointerLeave={() => setHoverFeed(null)}
                         onClick={() => {
                           soundFx.click();
                           onOpenLearningReport();
@@ -824,13 +834,14 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                     {onOpenSaveLoad && (
                       <button
                         type="button"
-                        onMouseEnter={() =>
+                        onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                           setHoverFeed({
                             label: 'Simpan & Muat Progres',
                             text: 'Unduh file cadangan progres belajarmu atau muat ulang dari perangkat lain.',
                           })
                         }
-                        onMouseLeave={() => setHoverFeed(null)}
+                        onPointerLeave={() => setHoverFeed(null)}
                         onClick={() => {
                           soundFx.click();
                           onOpenSaveLoad();
@@ -846,7 +857,8 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                   {onToggleTimerMode && (
                     <button
                       type="button"
-                      onMouseEnter={() =>
+                      onPointerEnter={(e) =>
+                        e.pointerType === 'mouse' &&
                         setHoverFeed({
                           label:
                             battleTimerMode === 'santai'
@@ -858,7 +870,7 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
                               : 'Soal memakai batas waktu per pertanyaan. Klik untuk kembali ke Mode Santai kapan saja.',
                         })
                       }
-                      onMouseLeave={() => setHoverFeed(null)}
+                      onPointerLeave={() => setHoverFeed(null)}
                       onClick={() => {
                         soundFx.click();
                         onToggleTimerMode();

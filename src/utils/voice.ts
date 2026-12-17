@@ -222,6 +222,8 @@ class VoiceInteractionEngine {
   private progressTimer: number | null = null;
   private blipTimer: number | null = null;
   private speakSeq = 0;
+  /** Naik tiap utterance baru / jeda: onend dari utterance yang dibatalkan saat jeda (iOS) diabaikan. */
+  private browserUtteranceToken = 0;
 
   // Browser / subtitle_sfx timing & pause support
   private speechStartMs = 0;
@@ -818,6 +820,7 @@ class VoiceInteractionEngine {
       this.startSubtitleSfxPlayback(cleaned, locked, seq, options, 0);
       return;
     }
+    const utteranceToken = ++this.browserUtteranceToken;
 
     this.clearTimers();
     const textToSpeak = startCharIndex > 0 ? cleaned.slice(startCharIndex).trim() : cleaned;
@@ -894,7 +897,11 @@ class VoiceInteractionEngine {
         latestBoundaryProgress = Math.max(latestBoundaryProgress, Math.min(0.98, absChar / totalLen));
       };
 
-      utterance.onend = finishOnce;
+      utterance.onend = () => {
+        // cancel() saat jeda memicu onend di iOS/Safari: jangan anggap dialog selesai.
+        if (utteranceToken !== this.browserUtteranceToken || this.playbackState.paused) return;
+        finishOnce();
+      };
       utterance.onerror = (ev) => {
         if (seq !== this.speakSeq || finished) return;
         if (ev.error === 'interrupted' || ev.error === 'canceled') return;
@@ -1201,6 +1208,7 @@ class VoiceInteractionEngine {
         // ignore
       }
     } else if (this.playbackState.engine === 'browser' && this.isSpeechSynthesisSupported()) {
+      this.browserUtteranceToken += 1;
       try {
         window.speechSynthesis.cancel();
       } catch {

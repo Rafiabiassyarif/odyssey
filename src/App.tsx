@@ -565,7 +565,7 @@ export default function App() {
 
   const sendLeaderboardNow = useCallback(async (nextProfile: PlayerProfile): Promise<boolean> => {
     const completedCount = Object.values(nextProfile.completedLevels).filter((c) => c.completed).length;
-    const totalStars = Object.values(nextProfile.completedLevels).reduce((sum, c) => sum + c.stars, 0);
+    const totalStars = Object.values(nextProfile.completedLevels).reduce((sum, c) => sum + (Number(c?.stars) || 0), 0);
     const accuracy =
       nextProfile.totalAnswered > 0
         ? Math.round((nextProfile.totalCorrect / nextProfile.totalAnswered) * 100)

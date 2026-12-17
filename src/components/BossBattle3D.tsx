@@ -149,11 +149,62 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
   const [playerSp, setPlayerSp] = useState(() => Math.min(maxPlayerSp, Math.round(maxPlayerSp * 0.55)));
   const [bossHp, setBossHp] = useState(effectiveBossHp);
   const [bag, setBag] = useState<PlayerInventory>(() => ({
-    hp_potion: (profile.inventory?.hp_potion ?? DEFAULT_INVENTORY.hp_potion) + explorationBonus.bonusPotions,
-    sp_elixir: (profile.inventory?.sp_elixir ?? DEFAULT_INVENTORY.sp_elixir) + (explorationBonus.bonusSpElixirs ?? 0),
+    // Bonus eksplorasi = selisih bersih tas lapangan (bisa negatif kalau ramuan simpanan dipakai di lapangan).
+    hp_potion: Math.max(0, (profile.inventory?.hp_potion ?? DEFAULT_INVENTORY.hp_potion) + explorationBonus.bonusPotions),
+    sp_elixir: Math.max(
+      0,
+      (profile.inventory?.sp_elixir ?? DEFAULT_INVENTORY.sp_elixir) + (explorationBonus.bonusSpElixirs ?? 0)
+    ),
     exp_scroll: profile.inventory?.exp_scroll ?? DEFAULT_INVENTORY.exp_scroll,
   }));
   const [expBoostActive, setExpBoostActive] = useState(false);
+
+  // Timeout animasi dilacak agar tidak jalan setelah komponen dilepas (keluar di tengah animasi).
+  const mountedRef = useRef(true);
+  const pendingTimeoutsRef = useRef<Set<number>>(new Set());
+  const later = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      pendingTimeoutsRef.current.delete(id);
+      if (mountedRef.current) fn();
+    }, ms);
+    pendingTimeoutsRef.current.add(id);
+    return id;
+  }, []);
+
+  // Inventori hanya disimpan lewat hasil akhir pertarungan. Kalau pemain keluar di tengah,
+  // item yang sudah dipakai tetap dikurangi: inventori = min(simpanan, isi tas sekarang),
+  // jadi bonus eksplorasi terpakai lebih dulu dan tidak pernah menambah simpanan.
+  const bagRef = useRef(bag);
+  bagRef.current = bag;
+  const onUpdateProfileRef = useRef(onUpdateProfile);
+  onUpdateProfileRef.current = onUpdateProfile;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const pending = pendingTimeoutsRef.current;
+    return () => {
+      mountedRef.current = false;
+      pending.forEach((id) => window.clearTimeout(id));
+      pending.clear();
+      const current = bagRef.current;
+      onUpdateProfileRef.current?.((prev) => {
+        const inv = prev.inventory ?? { ...DEFAULT_INVENTORY };
+        const next: PlayerInventory = {
+          hp_potion: Math.max(0, Math.min(inv.hp_potion, current.hp_potion)),
+          sp_elixir: Math.max(0, Math.min(inv.sp_elixir, current.sp_elixir)),
+          exp_scroll: Math.max(0, Math.min(inv.exp_scroll, current.exp_scroll)),
+        };
+        if (
+          next.hp_potion === inv.hp_potion &&
+          next.sp_elixir === inv.sp_elixir &&
+          next.exp_scroll === inv.exp_scroll
+        ) {
+          return prev;
+        }
+        return { ...prev, inventory: next };
+      });
+    };
+  }, []);
 
   const [combo, setCombo] = useState(0);
   const [phase, setPhase] = useState<BattlePhase>('SELECT_ACTION');
@@ -285,16 +336,16 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
       const id = Date.now() + Math.floor(Math.random() * 1000);
       setScreenVfx({ id, kind, title, subtitle });
       const duration = kind === 'boss_victory' ? 2200 : 1050;
-      window.setTimeout(() => {
+      later(() => {
         setScreenVfx((cur) => (cur?.id === id ? null : cur));
       }, duration);
     },
-    []
+    [later]
   );
 
   const subjectInfo = getSubjectById(profile.subject);
   const stageStory = useMemo(() => getStageStory(level.level), [level.level]);
-  const currentQuestion = questions[qIndex % questions.length];
+  const currentQuestion = questions[qIndex % Math.max(1, questions.length)];
   const bossEnraged = bossHp > 0 && bossHp <= effectiveBossHp * 0.35;
 
   useEffect(() => {
@@ -771,10 +822,10 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
   const showImpactText = useCallback((text: string, tone: FloatingBanner['tone']) => {
     const id = Date.now();
     setFloatingBanner({ id, text, tone });
-    setTimeout(() => {
+    later(() => {
       setFloatingBanner((cur) => (cur?.id === id ? null : cur));
     }, 1250);
-  }, []);
+  }, [later]);
 
   const finalizeBattle = useCallback(
     (
@@ -942,7 +993,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
         setTurnDetail(currentQuestion.explanation);
 
         const animDuration = activeSkill.vfxType === 'ultimate' ? 1200 : 980;
-        setTimeout(() => {
+        later(() => {
           if (nextBossHp <= 0) {
             finalizeBattle(true, nextCorrect, nextAnswered, nextScore, nextPlayerHp, bag);
           } else {
@@ -984,7 +1035,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
         );
         setTurnDetail(currentQuestion.explanation);
 
-        setTimeout(() => {
+        later(() => {
           if (nextPlayerHp <= 0) {
             finalizeBattle(false, nextCorrect, nextAnswered, battleScore, 0, bag);
           } else {
@@ -1057,7 +1108,7 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
     vfxColorRef.current = colorHex;
     animStateRef.current = 'player_heal_buff';
     animTimerRef.current = 0;
-    setTimeout(() => {
+    later(() => {
       if (animStateRef.current === 'player_heal_buff') {
         animStateRef.current = 'idle';
       }
@@ -1877,7 +1928,12 @@ export const BossBattle3D: React.FC<BossBattle3DProps> = ({
                   soundFx.click();
                   const nextIdx = qIndex + 1;
                   if (nextIdx >= questions.length) {
-                    setQuestions((prev) => [...prev, ...buildStageDeck()]);
+                    setQuestions((prev) => {
+                      // Tambah soal baru tanpa mengulang id yang sudah muncul; kalau habis, ulangi dari awal.
+                      const seen = new Set(prev.map((q) => q.id));
+                      const fresh = buildStageDeck().filter((q) => !seen.has(q.id));
+                      return [...prev, ...(fresh.length > 0 ? fresh : prev)];
+                    });
                   }
                   setQIndex(nextIdx);
                   setPhase('SELECT_ACTION');

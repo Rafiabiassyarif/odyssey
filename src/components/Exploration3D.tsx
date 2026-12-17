@@ -383,6 +383,9 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
   const [fieldBag, setFieldBag] = useState<PlayerInventory>(() => ({
     ...(profile.inventory ?? DEFAULT_INVENTORY),
   }));
+  const fieldBagRef = useRef(fieldBag);
+  fieldBagRef.current = fieldBag;
+  const fieldBagStartRef = useRef<PlayerInventory>(fieldBag);
   const [openedChests, setOpenedChests] = useState<number[]>([]);
   const [activatedCheckpoints, setActivatedCheckpoints] = useState<number[]>([]);
   const [npcTalked, setNpcTalked] = useState(false);
@@ -390,6 +393,9 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
   const [bondCount, setBondCount] = useState(0);
   const [activeConversation, setActiveConversation] = useState<ExplorationConversation | null>(null);
   const [completedLandmarkIds, setCompletedLandmarkIds] = useState<string[]>([]);
+  // Hadiah kuis wisata budaya dicatat terpisah: id rumah adat sudah ditandai sejak langkah 'salam'.
+  const [liveQuizRewarded, setLiveQuizRewarded] = useState(false);
+  const liveQuizRewardedRef = useRef(false);
   const [heroEmotionPose, setHeroEmotionPose] = useState<AvatarPose>('idle');
   const [skirmishListening, setSkirmishListening] = useState(false);
   const [skirmishMicNote, setSkirmishMicNote] = useState('');
@@ -942,6 +948,9 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
     (correctCount: number, totalCount: number, visitedPlaces: { house: boolean; situs: boolean }) => {
       const houseId = stageLandmarks.traditionalHouse.id;
       const iconicId = stageLandmarks.iconicLandmark.id;
+      if (liveQuizRewardedRef.current) return;
+      liveQuizRewardedRef.current = true;
+      setLiveQuizRewarded(true);
       setCompletedLandmarkIds((prev) => {
         const next = new Set(prev);
         if (visitedPlaces.house) next.add(houseId);
@@ -981,22 +990,19 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
 
   const computeTotals = useCallback(() => {
     let chestCoins = 0;
-    let chestPotions = 0;
-    let chestSp = 0;
     let chestAtk = 0;
     chestConfigs.forEach((c) => {
       if (openedChestsRef.current.has(c.id)) {
         chestCoins += c.coins;
-        chestPotions += c.potion;
-        chestSp += c.spElixir;
         chestAtk += c.atkBuff;
       }
     });
     const activeMods = computeDifficultyModifiers(difficultyProgressRef.current.tahap, stageConfig);
     return {
       bonusCoins: chestCoins + mobCoinsRef.current,
-      bonusPotions: Math.max(0, chestPotions - fieldPotionsUsedRef.current),
-      bonusSpElixirs: chestSp,
+      // Selisih bersih tas lapangan: hadiah peti + percakapan dikurangi ramuan yang dipakai di lapangan.
+      bonusPotions: fieldBagRef.current.hp_potion - fieldBagStartRef.current.hp_potion,
+      bonusSpElixirs: fieldBagRef.current.sp_elixir - fieldBagStartRef.current.sp_elixir,
       atkBuffPercent: Math.min(60, chestAtk + mobAtkBuffRef.current),
       healedByNpc: npcTalkedRef.current,
       cultureCompleted: cultureCompletedRef.current,
@@ -3049,7 +3055,12 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
           }
         }
 
-        if (!tabletFoundRef.current && Math.hypot(px - LORE_TABLET_POS.x, pz - LORE_TABLET_POS.z) < 3.5) {
+        if (
+          !tabletFoundRef.current &&
+          !skirmishRef.current &&
+          !activeConversationRef.current &&
+          Math.hypot(px - LORE_TABLET_POS.x, pz - LORE_TABLET_POS.z) < 3.5
+        ) {
           tabletFoundRef.current = true;
           mobCoinsRef.current += 20;
           setMobCoins(mobCoinsRef.current);
@@ -4837,7 +4848,7 @@ export const Exploration3D: React.FC<Exploration3DProps> = ({
           scene={liveCultureScene}
           site={stageLandmarks.traditionalHouse}
           bodyStyle={profile.customization.bodyStyle}
-          alreadyQuizCompleted={completedLandmarkIds.includes(stageLandmarks.traditionalHouse.id)}
+          alreadyQuizCompleted={liveQuizRewarded}
           initialSection={liveCultureStartSection}
           onVisitedPlace={handleVisitedLivePlace}
           partTapEvent={livePartTap}
